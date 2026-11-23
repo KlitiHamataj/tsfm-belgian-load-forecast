@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import platform
+import shutil
 import time
 from dataclasses import dataclass
 from importlib import metadata
@@ -167,8 +168,23 @@ def run_cell(
 
     pts, wins = [], []
     t_inf = 0.0
+    # Checkpoint every finished chunk so a stopped run resumes (full cells only, never gates/limited runs).
+    # Valid for deterministic adapters: the torch seed is set once per session, not per chunk.
+    ckpt = cell.folder / "partial" / run_id if write and not limit else None
+    n_resumed = 0
+    if ckpt is not None and ckpt.exists():
+        for f in sorted(ckpt.glob("chunk_*.json")):
+            rec = json.loads(f.read_text())
+            pts.append(pd.read_parquet(f.with_suffix(".parquet")))
+            wins.extend(rec["windows"])
+            t_inf += rec["inference_seconds"]
+        done = {w["origin_date"] for w in wins}
+        n_resumed = len(done)
+        specs = [sp for sp in specs if str(sp.origin.tz_convert(protocol.timezone).date()) not in done]
+        log.info("%s: resuming, %d windows from checkpoint, %d to go", cell.label, n_resumed, len(specs))
     bar = tqdm(range(0, len(specs), chunk), desc=cell.label, leave=False)
     for s in bar:
+        n_pts, n_wins = len(pts), len(wins)
         sub = specs[s : s + chunk]
         tasks = [
             build_task(df, sp, protocol, ctx_steps, cov_cols, card.outputs.levels, card.needs_reference)
@@ -176,7 +192,8 @@ def run_cell(
         ]
         t0 = time.perf_counter()
         fcs: list[Forecast] = adapter.predict(tasks)
-        t_inf += time.perf_counter() - t0
+        dt = time.perf_counter() - t0
+        t_inf += dt
         for sp, task, fc in zip(sub, tasks, fcs):
             assert 0.5 in fc.quantiles and len(fc.index) == sp.horizon
             assert (fc.index == task.horizon_index).all()
@@ -211,6 +228,17 @@ def run_cell(
                     "context_finite_effective": fc.context_finite,
                 }
             )
+        if ckpt is not None:
+            ckpt.mkdir(parents=True, exist_ok=True)
+            stem = ckpt / f"chunk_{wins[n_wins]['origin_date']}"
+            # parquet first, json last (written via rename): a chunk counts only once its json exists
+            pd.concat(pts[n_pts:], ignore_index=True).to_parquet(stem.with_suffix(".parquet"))
+            tmp = stem.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps({"windows": wins[n_wins:], "inference_seconds": dt}))
+            tmp.replace(stem.with_suffix(".json"))
+    if n_resumed:
+        pts = [pd.concat(pts, ignore_index=True).sort_values(["origin", "step"], kind="stable")]
+        wins = sorted(wins, key=lambda w: w["origin_date"])
     points = pd.concat(pts, ignore_index=True)
     meta = pd.DataFrame(wins).set_index("origin_date")
     windows = M.window_table(points, meta)
@@ -241,6 +269,7 @@ def run_cell(
         "batch_size": chunk,
         "seed": exp.seed,
         "n_windows": len(windows),
+        "windows_resumed_from_checkpoint": n_resumed,  # >0: inference_seconds sums several sessions
         "timings": {
             "load_seconds": load_seconds,
             "inference_seconds": t_inf,
@@ -266,6 +295,8 @@ def run_cell(
         (f / "resolved_config.yaml").write_text(
             yaml.safe_dump({"cell": cell.label, "experiment": exp.model_dump(), "protocol": protocol.model_dump()})
         )
+        if ckpt is not None:
+            shutil.rmtree(f / "partial", ignore_errors=True)  # also drops checkpoints of stale run_ids
     return {"metrics": mets, "run_meta": run_meta, "points": points, "windows": windows}
 
 
