@@ -1,0 +1,23 @@
+# Separate environment for the TS-ICL inference sidecar (src/tsbench/models/tsicl_server.py).
+# tsicl 0.3.0 requires torch<2.10, which conflicts with the main project's torch; the main-env adapter
+# (src/tsbench/models/tsicl.py) talks to this environment's Python over a pipe.
+# Setup: uv sync --project envs/tsicl
+[project]
+name = "tsbench-tsicl-env"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+  "tsicl==0.3.0",
+  "torch>=2.5.1,<2.10",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

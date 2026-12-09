@@ -137,6 +137,7 @@ Single days are noisy; this table is descriptive. Holidays come from the `holida
 ## Quickstart
 ```bash
 uv sync                                   # CPU torch from the PyTorch CPU index; no CUDA wheels
+uv sync --project envs/tsicl              # separate env for TS-ICL (tsicl needs torch<2.10); used via a sidecar
 uv run python scripts/download_data.py    # raw CSVs into data/ (Elia ods001 + Open-Meteo), hashes checked
 uv run bench prepare                      # raw CSVs -> data/processed/*.parquet + manifest.json
 uv run bench list-models
@@ -197,9 +198,15 @@ See [docs/adding_a_model.md](docs/adding_a_model.md).
   marked † carry this caveat; sources in each card's "Training data and cutoff".
 
 ## Future work
-- Contamination-safe evaluation on Elia data after 2026-10-15 (after all weight dates), same frozen settings.
+- Contamination-safe evaluation on Elia data after 2026-12-08 (after all weight dates), same frozen settings.
 
 ## Licence and data
 Code is released under the [MIT License](LICENSE). Load data is reused from Elia Open Data (ods001) with
 attribution to Elia. [Weather data by Open-Meteo.com](https://open-meteo.com/), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Raw data is not redistributed in this repository.
+
+**TS-ICL is not open-source.** Its weights and code are under the TS-ICL Non-Commercial License v1.0 (EDF SA):
+research, evaluation and benchmarking only; no commercial or production use of the model or its outputs, and no
+hosted service. This repository does not include TS-ICL code or weights: `envs/tsicl` installs `tsicl` from PyPI and
+the checkpoint is downloaded from Hugging Face at a pinned revision. The MIT licence above does not cover TS-ICL. See
+[model_cards/ts-icl-v2.md](model_cards/ts-icl-v2.md).

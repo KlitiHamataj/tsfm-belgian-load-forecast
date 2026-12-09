@@ -213,9 +213,9 @@ def run_cell(
                     "actual": df.loc[fc.index, "load"].to_numpy(),
                 }
             )
-            for q, v in sorted(fc.quantiles.items()):
-                frame[f"P{round(q * 100):02d}"] = v
-            pts.append(frame)
+            # all quantile columns in one concat: column-by-column inserts fragment the frame (99 levels for TS-ICL)
+            qcols = pd.DataFrame({f"P{round(q * 100):02d}": v for q, v in sorted(fc.quantiles.items())}, index=frame.index)
+            pts.append(pd.concat([frame, qcols], axis=1))
             wins.append(
                 {
                     "origin_date": od,
