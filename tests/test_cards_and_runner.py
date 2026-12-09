@@ -35,3 +35,54 @@ def test_groups_exclude_and_context_policy(protocol):
     assert len([c for c in cells if c.model_id == "last_value"]) == 1  # baselines run once
     skipped = [c for c in cells if c.skip_reason]
     assert {(c.model_id, c.context_days) for c in skipped} == {("chronos-2", 90)}  # 8640 > 8192
+
+
+def test_run_cell_resumes_from_checkpoint(protocol, df, tmp_path, monkeypatch):
+    """A cell stopped mid-run resumes from its chunk checkpoints and matches an uninterrupted run."""
+    import json
+
+    import pandas as pd
+
+    import tsbench.runner as R
+    from tsbench.windows import window_specs
+
+    card = load_all_cards()["daily_persistence"]
+    exp = Experiment(name="t", models=[card.id])
+    cell = R.Cell(card.id, "default", None)
+    specs = window_specs(protocol)
+
+    def run(root, adapter):
+        monkeypatch.setattr(R, "RUNS", root)
+        return R.run_cell(adapter, card, cell, exp, protocol, df, specs, "rid", 0.0, 1)
+
+    def adapter():
+        a = card.adapter_class()(card)
+        a.load(R.resolve_params(card, exp), "cpu")
+        return a
+
+    ref = run(tmp_path / "a", adapter())
+
+    class Crash(Exception):
+        pass
+
+    crashing, calls = adapter(), {"n": 0}
+    orig = crashing.predict
+
+    def predict(batch):
+        calls["n"] += 1
+        if calls["n"] == 3:
+            raise Crash
+        return orig(batch)
+
+    crashing.predict = predict  # type: ignore[method-assign]
+    with pytest.raises(Crash):
+        run(tmp_path / "b", crashing)
+    part = tmp_path / "b" / card.id / "default" / "partial" / "rid"
+    assert len(list(part.glob("chunk_*.json"))) == 2  # two chunks of 64 saved before the crash
+
+    res = run(tmp_path / "b", adapter())
+    assert res["run_meta"]["windows_resumed_from_checkpoint"] == 128
+    assert not (tmp_path / "b" / card.id / "default" / "partial").exists()
+    pd.testing.assert_frame_equal(res["points"].reset_index(drop=True), ref["points"].reset_index(drop=True))
+    pd.testing.assert_frame_equal(res["windows"], ref["windows"])
+    assert json.dumps(res["metrics"], sort_keys=True) == json.dumps(ref["metrics"], sort_keys=True)
