@@ -8,7 +8,7 @@ from tsbench.runner import expand_cells, validate_covariate_set
 
 def test_cards_resolve_and_adapters_import():
     cards = load_all_cards()
-    assert {"chronos-2", "timestral-5m", "timestral-28m", "timestral-123m", "timestral-209m", "elia_reference"} <= set(cards)
+    assert {"chronos-2", "chronos-3-synth-small", "timestral-5m", "timestral-28m", "timestral-123m", "timestral-209m", "elia_reference"} <= set(cards)
     for c in cards.values():
         assert 0.5 in c.outputs.levels and c.adapter_class() and c.adapter_version >= 1
         if c.family == "timestral":

@@ -16,7 +16,7 @@ dependencies = [
   "scipy",
   "psutil",
   "torch",
-  "chronos-forecasting>=2.0",
+  "chronos-forecasting>=3.0",
   "timestral",
   "tabulate>=0.10.0",
   "tfc-t0[torch]>=0.6.0",
