@@ -214,6 +214,10 @@ def run_cell(
                 }
             )
             # all quantile columns in one concat: column-by-column inserts fragment the frame (99 levels for TS-ICL)
+            # two levels sharing a column name (e.g. 0.001 and 0.005 -> P00) would silently drop one of them
+            assert len({round(q * 100) for q in fc.quantiles}) == len(fc.quantiles), (
+                f"{card.id}: quantile levels collide on P-column names"
+            )
             qcols = pd.DataFrame({f"P{round(q * 100):02d}": v for q, v in sorted(fc.quantiles.items())}, index=frame.index)
             pts.append(pd.concat([frame, qcols], axis=1))
             wins.append(
