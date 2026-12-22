@@ -4,7 +4,9 @@
 # card's contamination flag applies; `label` overrides that, `short` is used on narrow screens, `dash` draws the
 # series as a dashed line (page and images).
 series:
-  - {model: timestral-123m, covariates: full, context_days: 75, short: Timestral 123M, default: true}
+  - {model: chronos-3-synth-base, covariates: full, context_days: 90, short: Chronos-3 Synth B, default: true}
+  - {model: chronos-3-synth-small, covariates: full, context_days: 90, short: Chronos-3 Synth S}
+  - {model: timestral-123m, covariates: full, context_days: 75, short: Timestral 123M}
   - {model: t0-gamma, covariates: full, context_days: 75, short: t0-gamma}
   - {model: chronos-2, covariates: full, context_days: 60, short: Chronos-2}
   - {model: elia_reference, covariates: default, label: Elia published day-ahead forecast (reference), short: Elia (published), default: true, dash: true}
