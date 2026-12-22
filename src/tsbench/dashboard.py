@@ -113,8 +113,8 @@ def _expected_wape(cfg: DashboardCfg, s: SeriesRef) -> float:
     return float(row.wape_pct.iloc[0])
 
 
-def _caveat(card: ModelCard, protocol: Protocol) -> bool:
-    return bool(card.weights_date and card.weights_date > protocol.scored_end and card.training_data_disclosed is False)
+def _mark(card: ModelCard, protocol: Protocol) -> str:
+    return card.contamination_mark(protocol.scored_start, protocol.scored_end)
 
 
 def export_dashboard(protocol: Protocol, cfg: DashboardCfg | None = None) -> dict[str, float]:
@@ -136,11 +136,13 @@ def export_dashboard(protocol: Protocol, cfg: DashboardCfg | None = None) -> dic
         card, d = cards[s.model], frames[s.model]
         q = {k: np.rint(d[k].to_numpy()).astype(int) for k in cfg.quantiles}
         p50[s.model] = q["P50"]
-        flag = _caveat(card, protocol)
+        mark = _mark(card, protocol)
+        sfx = f" {mark}" if mark else ""
         label = s.label or f"{card.display_name} ({s.context_days} days)"
         series[s.model] = {
-            "label": label + (" †" if flag else ""), "short": s.short + (" †" if flag else ""),
-            "cell": s.cell.label, "color": card.color, "default": s.default, "dash": s.dash, "contamination_caveat": flag,
+            "label": label + sfx, "short": s.short + sfx,
+            "cell": s.cell.label, "color": card.color, "default": s.default, "dash": s.dash,
+            "contamination_caveat": mark == "†", "contamination_mark": mark,
             **{k: v.tolist() for k, v in q.items()},
         }
     local = ts.dt.tz_convert(protocol.timezone)

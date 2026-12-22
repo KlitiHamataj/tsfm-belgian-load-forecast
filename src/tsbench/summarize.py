@@ -439,10 +439,10 @@ def _write_readme(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: int
     for r in sorted(best.values(), key=lambda r: r["metrics"]["wape_pct"]):
         m = r["metrics"]
         card = r["card"]
-        flagged = bool(card.weights_date and card.weights_date > protocol.scored_end and card.training_data_disclosed is False)
+        mark = _mark(card, protocol)
         ids_ = _ids(r)
-        if flagged:
-            ids_["model"] = f"{ids_['model']} †"
+        if mark:
+            ids_["model"] = f"{ids_['model']} {mark}"
         ids_["model"] = ids_["model"].replace(r["cell"].model_id, _shown(r["cell"].model_id, cards), 1)
         row = {**ids_, f"WAPE {ARROW} %": f"{m['wape_pct']:.2f}", "CI95 %": f"[{m['wape_ci95_lo']:.2f}, {m['wape_ci95_hi']:.2f}]",
                f"median-window WAPE {ARROW} %": f"{m['median_window_wape_pct']:.2f}"}
@@ -459,7 +459,7 @@ def _write_readme(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: int
         rows.append(row)
     ranked = sorted(best.values(), key=lambda r: r["metrics"]["wape_pct"])
     def _flag(r):
-        return _flagged(r["card"], protocol)
+        return _mark(r["card"], protocol) == "†"
     caveat = ""
     if any(_flag(r) for r in ranked):
         caveat = (f"† Weights date after the scored period (> {protocol.scored_end}) and real training data not disclosed: "
@@ -485,14 +485,23 @@ def _write_readme(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: int
                            f"score{'s' if len(below) == 1 else ''} below {protocol.primary_comparison_model}{qual} here. "
                            f"The weights of {protocol.primary_comparison_model} date from {prim['card'].weights_date} and "
                            "its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.**")
-        # Unflagged models ranked above every flagged one: the top of the ranking does not rest on the caveat.
-        best_flagged = min(r["metrics"]["wape_pct"] for r in ranked if _flag(r))
-        lead = [r for r in ranked if r["card"].kind == "model" and not _flag(r)
-                and r["metrics"]["wape_pct"] < best_flagged]
+    target = [r for r in ranked if _mark(r["card"], protocol) == "‡"]
+    if target:
+        until = ", ".join(f"{r['cell'].model_id} until {r['card'].target_data_until}" for r in target)
+        caveat += (f"{' ' if caveat else ''}‡ Trained on Elia's own data into the scored period ({until}, as stated by the "
+                   "publisher): the scored days up to that date were in its training data, and it learned from Belgian "
+                   "load before the test year (see its card's \"Training data and cutoff\").")
+    marked = [r for r in ranked if _mark(r["card"], protocol)]
+    if marked:
+        # Unflagged models ranked above every flagged one: the top of the ranking does not rest on the caveats.
+        best_marked = min(r["metrics"]["wape_pct"] for r in marked)
+        lead = [r for r in ranked if r["card"].kind == "model" and not _mark(r["card"], protocol)
+                and r["metrics"]["wape_pct"] < best_marked]
         if lead:
+            signs = "/".join(sorted({_mark(r["card"], protocol) for r in marked}))
             caveat += (f" {', '.join(r['cell'].model_id for r in lead)} rank{'s' if len(lead) == 1 else ''} above "
-                       f"every † model and {'is' if len(lead) == 1 else 'are'} not flagged, so the top of the ranking "
-                       "does not depend on this caveat.")
+                       f"every {signs} model and {'is' if len(lead) == 1 else 'are'} not flagged, so the top of the "
+                       "ranking does not depend on these caveats.")
     gate = ""
     if ref is not None:
         w, tgt, tol = ref["metrics"]["wape_pct"], protocol.metrics.elia_reference_wape_pct, protocol.metrics.elia_reference_tolerance
@@ -533,8 +542,8 @@ def _shown(model_id: str, cards: dict[str, ModelCard]) -> str:
     return (c.short_name if c else None) or model_id
 
 
-def _flagged(card: ModelCard, protocol: Protocol) -> bool:
-    return bool(card.weights_date and card.weights_date > protocol.scored_end and card.training_data_disclosed is False)
+def _mark(card: ModelCard, protocol: Protocol) -> str:
+    return card.contamination_mark(protocol.scored_start, protocol.scored_end)
 
 
 def holiday_list(protocol: Protocol) -> pd.DataFrame:
@@ -571,7 +580,8 @@ def _write_readme_holidays(runs, protocol: Protocol, cards: dict[str, ModelCard]
 
     def name(r) -> str:
         shown = _shown(r["cell"].model_id, cards)
-        return f"{shown} †" if _flagged(r["card"], protocol) else shown
+        mark = _mark(r["card"], protocol)
+        return f"{shown} {mark}" if mark else shown
 
     rows = []
     for r in ranked:
@@ -603,7 +613,7 @@ def _write_readme_holidays(runs, protocol: Protocol, cards: dict[str, ModelCard]
         HOLIDAYS_START,
         f"_Auto-filled by `bench summarize`. Same rows as the results table (best configuration per model), pooled WAPE "
         f"on the slices of 2025: non-holiday = all days that are not public holidays; weekday holidays = the {n_wd} "
-        "public holidays on Mon–Fri. † = contamination caveat (see Results)._",
+        "public holidays on Mon–Fri. †/‡ = contamination caveats (see Results)._",
         "",
         pd.DataFrame(rows).to_markdown(index=False, floatfmt=".2f"),
         "",

@@ -8,7 +8,7 @@ from tsbench.runner import expand_cells, validate_covariate_set
 
 def test_cards_resolve_and_adapters_import():
     cards = load_all_cards()
-    assert {"chronos-2", "chronos-3-synth-small", "chronos-3-synth-base", "timestral-5m", "timestral-28m", "timestral-123m", "timestral-209m", "elia_reference"} <= set(cards)
+    assert {"chronos-2", "chronos-3-synth-small", "chronos-3-synth-base", "chronos-3-small", "timestral-5m", "timestral-28m", "timestral-123m", "timestral-209m", "elia_reference"} <= set(cards)
     for c in cards.values():
         assert 0.5 in c.outputs.levels and c.adapter_class() and c.adapter_version >= 1
         if c.family == "timestral":
@@ -86,3 +86,17 @@ def test_run_cell_resumes_from_checkpoint(protocol, df, tmp_path, monkeypatch):
     pd.testing.assert_frame_equal(res["points"].reset_index(drop=True), ref["points"].reset_index(drop=True))
     pd.testing.assert_frame_equal(res["windows"], ref["windows"])
     assert json.dumps(res["metrics"], sort_keys=True) == json.dumps(ref["metrics"], sort_keys=True)
+
+
+def test_contamination_mark():
+    cards = load_all_cards()
+    base = cards["chronos-2"].model_copy()
+    mark = lambda c: c.contamination_mark("2025-01-01", "2025-12-31")  # noqa: E731
+    assert mark(base.model_copy(update={"weights_date": "2025-10-30", "training_data_disclosed": True})) == ""
+    assert mark(base.model_copy(update={"weights_date": "2026-10-15", "training_data_disclosed": False})) == "†"
+    assert mark(base.model_copy(update={"weights_date": "2026-10-15", "training_data_disclosed": True})) == ""
+    # trained on the target series into the scored period: ‡, even when † would also apply
+    assert mark(base.model_copy(update={"target_data_until": "2025-01-15", "training_data_disclosed": True})) == "‡"
+    assert mark(base.model_copy(update={"target_data_until": "2025-01-15", "weights_date": "2026-10-15",
+                                        "training_data_disclosed": False})) == "‡"
+    assert mark(base.model_copy(update={"target_data_until": "2024-12-31"})) == ""

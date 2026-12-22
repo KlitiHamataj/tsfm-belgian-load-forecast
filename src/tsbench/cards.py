@@ -53,9 +53,20 @@ class ModelCard(BaseModel):
     ignores_context_and_covariates: bool = False  # baselines: run once under "default"
     ablation_of: str | None = None
     weights_date: str | None = None  # date model.safetensors last changed at the pinned revision (upper bound on data)
-    training_data_disclosed: bool | None = None  # are the real training datasets named by the publisher?  # base model id this card varies (same checkpoint, different settings)
+    training_data_disclosed: bool | None = None  # are the real training datasets named by the publisher?
+    # Last date of the benchmark's own target data (Elia load) in the training set, as stated by the publisher.
+    target_data_until: str | None = None  # base model id this card varies (same checkpoint, different settings)
     default_params: dict[str, Any] = Field(default_factory=dict)
     notes: str = ""
+
+    def contamination_mark(self, scored_start: str, scored_end: str) -> str:
+        """'‡': trained on the target data (Elia) into the scored period; '†': weights released after the scored
+        period and real training data undisclosed; '' otherwise. ‡ takes precedence (it is the concrete overlap)."""
+        if self.target_data_until and self.target_data_until >= scored_start:
+            return "‡"
+        if self.weights_date and self.weights_date > scored_end and self.training_data_disclosed is False:
+            return "†"
+        return ""
 
     def adapter_class(self) -> type:
         mod, cls = self.adapter.split(":")

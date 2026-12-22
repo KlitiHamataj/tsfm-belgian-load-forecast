@@ -35,6 +35,7 @@ FOOTNOTE = ("Zero-shot (no fine-tuning), CPU. One forecast per day at 18:00 Brus
             "{caveat}\n"
             "Data: Elia Open Data (ods001). Weather data by Open-Meteo.com (CC BY 4.0).")
 CAVEAT_FLAGGED = "† Weights released after 2025 and training data undisclosed: contamination is not ruled out."
+CAVEAT_TARGET = "‡ Trained on Elia data into 2025: the first scored days were in its training data (see its card)."
 CAVEAT_CLEAN = "{short}: no contamination flag (training data and weights date: see its model card)."
 MODEL = ""  # set in main() from the dashboard's default view
 DATA: dict = {}
@@ -70,7 +71,8 @@ def frame(fig, title: str, subtitle: str) -> None:
     fig.text(0.05, 0.965, title, fontsize=30, fontweight="bold", va="top", linespacing=1.15)
     fig.text(0.05, 0.858, subtitle, fontsize=19, color=MUTED, va="top", linespacing=1.3)
     s = DATA["series"][MODEL]
-    caveat = CAVEAT_FLAGGED if s.get("contamination_caveat") else CAVEAT_CLEAN.format(short=s.get("short") or s["label"])
+    mark = s.get("contamination_mark", "†" if s.get("contamination_caveat") else "")
+    caveat = {"†": CAVEAT_FLAGGED, "‡": CAVEAT_TARGET}.get(mark) or CAVEAT_CLEAN.format(short=s.get("short") or s["label"])
     fig.text(0.05, 0.022, FOOTNOTE.format(caveat=caveat), fontsize=12.5, color=MUTED, va="bottom", linespacing=1.45)
 
 

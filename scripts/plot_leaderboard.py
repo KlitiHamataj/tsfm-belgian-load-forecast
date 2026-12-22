@@ -1,8 +1,8 @@
 """Plot pooled WAPE (best configuration per model) from the leaderboard results.
 
 Reads results/leaderboard/results_wide.csv (written by `bench summarize`) and saves
-docs/img/wape_by_model.png. Best configuration and the † contamination flag follow the same rules
-as the README results table. Bars use each model card's `color`; † models are hatched.
+docs/img/wape_by_model.png. Best configuration and the †/‡ contamination flags follow the same rules
+as the README results table. Bars use each model card's `color`; † models are hatched, ‡ cross-hatched.
 
     uv run python scripts/plot_leaderboard.py
 """
@@ -32,23 +32,20 @@ def main() -> None:
     df = df[~df.model.isin(EXCLUDE)]
     best = df.loc[df.groupby("model")["wape_pct"].idxmin()].sort_values("wape_pct", ascending=False)
 
-    def flagged(model: str) -> bool:
+    def mark(model: str) -> str:
         c = cards.get(model)
-        return bool(
-            c and c.weights_date and c.weights_date > protocol.scored_end
-            and c.training_data_disclosed is False
-        )
+        return c.contamination_mark(protocol.scored_start, protocol.scored_end) if c else ""
 
     def label(r: pd.Series) -> str:
         shown = cards[r.model].short_name or r.model if r.model in cards else r.model
-        name = f"{shown} †" if flagged(r.model) else shown
+        name = f"{shown} {mark(r.model)}" if mark(r.model) else shown
         if r.model == protocol.reference_model or r.family == "baseline":
             return name
         return f"{name}  ({r.covariates}, {r['ctx (days)']}d)"
 
     ref_wape = float(best.loc[best.model == protocol.reference_model, "wape_pct"].iloc[0])
     colors = [cards[m].color for m in best.model]
-    hatches = ["////" if flagged(m) else "" for m in best.model]
+    hatches = [{"†": "////", "‡": "xxx"}.get(mark(m), "") for m in best.model]
 
     fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
     fig.patch.set_facecolor("white")
@@ -71,6 +68,8 @@ def main() -> None:
     ax.set_title("Best configuration per model, 365 daily windows", fontsize=11)
     ax.spines[["top", "right"]].set_visible(False)
     note = "† hatched: weights released after 2025, training data undisclosed: contamination not ruled out."
+    if any(mark(m) == "‡" for m in best.model):
+        note += "\n‡ cross-hatched: trained on Elia data into 2025 (see its card)."
     if len(dropped):
         omitted = ", ".join(f"{m} ({w:.1f}%)" for m, w in dropped.items())
         note += f" Not shown: {omitted}; see the table."
