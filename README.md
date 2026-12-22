@@ -26,10 +26,11 @@ Full experiment summaries (context sweeps, slices, paired tests, figures) are tr
 
 ## Results
 <!-- results:start -->
-_Auto-filled by `bench summarize` (2026-12-21 16:02 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
+_Auto-filled by `bench summarize` (2026-12-22 08:08 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
 
 | model                   | covariates   | ctx (days)   |   WAPE ↓ % | CI95 %         |   median-window WAPE ↓ % | Δ vs Elia (published) (pp) [CI95]   | days better   | CRPS≈ ↓ MW   |   per window ↓ s |
 |:------------------------|:-------------|:-------------|-----------:|:---------------|-------------------------:|:------------------------------------|:--------------|:-------------|-----------------:|
+| Chronos-3 Synth B       | full         | 90           |       2.65 | [2.45, 2.86]   |                     2.09 | -0.38 [-0.57, -0.20]                | 241/365       | 192          |             28   |
 | Chronos-3 Synth S       | full         | 90           |       2.66 | [2.47, 2.85]   |                     2.17 | -0.38 [-0.55, -0.20]                | 230/365       | 192          |             11   |
 | timestral-123m †        | full         | 75           |       2.88 | [2.67, 3.09]   |                     2.32 | -0.16 [-0.36, +0.04]                | 215/365       | 208          |              7   |
 | t0-gamma †              | full         | 75           |       2.88 | [2.68, 3.10]   |                     2.2  | -0.15 [-0.35, +0.04]                | 224/365       | 210          |              6   |
@@ -103,6 +104,7 @@ _Auto-filled by `bench summarize`. Same rows as the results table (best configur
 
 | model                   | ctx (days)   |   full year ↓ % |   non-holiday ↓ % |   weekday holidays (9 days) ↓ % |
 |:------------------------|:-------------|----------------:|------------------:|--------------------------------:|
+| Chronos-3 Synth B       | 90           |            2.65 |              2.56 |                            6.52 |
 | Chronos-3 Synth S       | 90           |            2.66 |              2.61 |                            4.33 |
 | timestral-123m †        | 75           |            2.88 |              2.77 |                            7.78 |
 | t0-gamma †              | 75           |            2.88 |              2.76 |                            7.16 |

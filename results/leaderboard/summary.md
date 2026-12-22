@@ -27,6 +27,7 @@ Leakage dates: 2025-03-15 (normal), 2025-03-30 and 2025-10-26 (DST), 2025-05-01 
 | chronos-3-synth-small   | PASS                          | full, ctx 30      | PASS                                  | full, ctx 15          |        | 2026-12-21T11:24 |
 | timestral-209m          | PASS                          | full, ctx 30      | PASS                                  | full, ctx 15          |        | 2026-10-20T09:59 |
 | t0-gamma                | PASS                          | full, ctx 30      | PASS                                  | full, ctx 15          |        | 2026-10-20T16:18 |
+| chronos-3-synth-base    | PASS                          | full, ctx 30      | PASS                                  | full, ctx 15          |        | 2026-12-21T16:46 |
 | elia_reference          | PASS                          | default, ctx -    | PASS                                  | default, ctx -        |        | 2026-10-20T09:59 |
 | last_value              | PASS                          | default, ctx -    | PASS                                  | default, ctx -        |        | 2026-10-20T09:59 |
 | daily_persistence       | PASS                          | default, ctx -    | PASS                                  | default, ctx -        |        | 2026-10-20T09:59 |
@@ -39,10 +40,15 @@ MW for MAE, RMSE, width, pinball, CRPS≈. Point metrics use P50, pooled over al
 
 | model                   | covariates   | ctx (days)   |   eff. ctx (days) |   WAPE (pooled) ↓ % |   CI95 lo % |   CI95 hi % |   median-window WAPE ↓ % |   MAE ↓ |   RMSE ↓ |   sMAPE ↓ % |   P10-P90 coverage % (target 80) |   width ↓ |   pinball mean(0.1..0.9) ↓ |   pinball P10/50/90 ↓ |   CRPS≈ ↓ |
 |:------------------------|:-------------|:-------------|------------------:|--------------------:|------------:|------------:|-------------------------:|--------:|---------:|------------:|---------------------------------:|----------:|---------------------------:|----------------------:|----------:|
+| chronos-3-synth-base    | full         | 90           |             90    |                2.65 |        2.45 |        2.86 |                     2.09 |  242.77 |   344.54 |        2.65 |                            78.33 |    725.17 |                      96.1  |                 79.37 |    192.21 |
 | chronos-3-synth-small   | full         | 90           |             90    |                2.66 |        2.47 |        2.85 |                     2.17 |  243.25 |   337.67 |        2.65 |                            79.1  |    746.18 |                      96.19 |                 79.34 |    192.37 |
+| chronos-3-synth-base    | full         | 75           |             75    |                2.67 |        2.47 |        2.88 |                     2.11 |  244.61 |   349.14 |        2.67 |                            78.55 |    745.5  |                      97.14 |                 80.45 |    194.27 |
+| chronos-3-synth-base    | full         | 60           |             60    |                2.67 |        2.47 |        2.88 |                     2.14 |  244.69 |   348.55 |        2.67 |                            79.09 |    749.66 |                      97.07 |                 80.34 |    194.14 |
 | chronos-3-synth-small   | full         | 75           |             75    |                2.7  |        2.5  |        2.89 |                     2.2  |  246.76 |   344.1  |        2.69 |                            79.26 |    762.95 |                      97.58 |                 80.53 |    195.16 |
 | chronos-3-synth-small   | full         | 60           |             60    |                2.7  |        2.51 |        2.9  |                     2.17 |  247.22 |   344.86 |        2.69 |                            79.75 |    774.93 |                      97.88 |                 80.79 |    195.75 |
+| chronos-3-synth-base    | full         | 45           |             45    |                2.74 |        2.53 |        2.95 |                     2.15 |  250.71 |   357.95 |        2.73 |                            79.51 |    770.34 |                      99.21 |                 81.97 |    198.42 |
 | chronos-3-synth-small   | full         | 45           |             45    |                2.76 |        2.56 |        2.96 |                     2.24 |  252.68 |   350.84 |        2.75 |                            80.16 |    798.66 |                      99.67 |                 82.08 |    199.33 |
+| chronos-3-synth-base    | full         | 30           |             30    |                2.86 |        2.65 |        3.09 |                     2.27 |  262.24 |   372.19 |        2.86 |                            78.96 |    822.1  |                     103.95 |                 85.54 |    207.91 |
 | timestral-123m          | full         | 75           |             75    |                2.88 |        2.67 |        3.09 |                     2.32 |  263.27 |   371.44 |        2.88 |                            81.34 |    858.08 |                     104.07 |                 85.62 |    208.14 |
 | timestral-123m          | full         | 90           |             90    |                2.88 |        2.67 |        3.09 |                     2.32 |  263.47 |   370.28 |        2.88 |                            81.58 |    870.64 |                     103.99 |                 85.45 |    207.97 |
 | t0-gamma                | full         | 75           |             75    |                2.88 |        2.68 |        3.1  |                     2.2  |  264    |   367.74 |        2.89 |                            79.58 |    863.13 |                     105.05 |                 86.64 |    210.09 |
@@ -57,6 +63,9 @@ MW for MAE, RMSE, width, pinball, CRPS≈. Point metrics use P50, pooled over al
 | chronos-2               | full         | 90           |             85.33 |                2.97 |        2.76 |        3.18 |                     2.42 |  272.17 |   375.99 |        2.97 |                            78.76 |    855.38 |                     107.55 |                 88.33 |    215.1  |
 | chronos-2               | full         | 45           |             45    |                2.98 |        2.77 |        3.18 |                     2.4  |  272.39 |   375.74 |        2.97 |                            76.33 |    797.48 |                     107.48 |                 88.3  |    214.95 |
 | chronos-2               | full         | 75           |             75    |                2.98 |        2.76 |        3.19 |                     2.42 |  272.59 |   376.61 |        2.98 |                            78.01 |    835.42 |                     107.57 |                 88.3  |    215.13 |
+| chronos-3-synth-base    | none         | 90           |             90    |                2.98 |        2.74 |        3.22 |                     2.25 |  272.79 |   392.41 |        2.96 |                            83.52 |    938.32 |                     108.87 |                 89.88 |    217.74 |
+| chronos-3-synth-base    | none         | 60           |             60    |                2.98 |        2.75 |        3.22 |                     2.35 |  273.08 |   392.84 |        2.97 |                            84.11 |    950.62 |                     108.97 |                 89.98 |    217.94 |
+| chronos-3-synth-base    | none         | 75           |             75    |                2.99 |        2.75 |        3.22 |                     2.29 |  273.27 |   394.01 |        2.97 |                            83.64 |    944.2  |                     109.18 |                 90.22 |    218.35 |
 | timestral-123m          | full         | 45           |             45    |                2.99 |        2.77 |        3.21 |                     2.34 |  273.32 |   385.46 |        2.99 |                            80.25 |    853.7  |                     107.69 |                 88.66 |    215.38 |
 | timestral-209m          | full         | 45           |             45    |                2.99 |        2.77 |        3.22 |                     2.41 |  273.85 |   391.12 |        2.99 |                            81.86 |    923.58 |                     108.98 |                 89.93 |    217.95 |
 | chronos-3-synth-small   | none         | 90           |             90    |                2.99 |        2.76 |        3.23 |                     2.34 |  273.99 |   393.01 |        2.98 |                            83.74 |    942.78 |                     109.6  |                 90.72 |    219.2  |
@@ -64,6 +73,7 @@ MW for MAE, RMSE, width, pinball, CRPS≈. Point metrics use P50, pooled over al
 | chronos-3-synth-small   | none         | 75           |             75    |                3    |        2.77 |        3.24 |                     2.3  |  274.64 |   393.75 |        2.99 |                            84.06 |    954.87 |                     109.84 |                 90.98 |    219.67 |
 | timestral-209m          | full         | 90           |             90    |                3    |        2.79 |        3.23 |                     2.38 |  274.83 |   388.21 |        3    |                            81.85 |    940.36 |                     109.2  |                 90.09 |    218.4  |
 | timestral-123m          | none         | 75           |             75    |                3.01 |        2.78 |        3.25 |                     2.31 |  275.42 |   394.02 |        3    |                            79.01 |    831.99 |                     109.65 |                 90.74 |    219.29 |
+| chronos-3-synth-base    | none         | 45           |             45    |                3.01 |        2.77 |        3.24 |                     2.29 |  275.44 |   394.99 |        2.99 |                            84.57 |    968.93 |                     109.89 |                 90.83 |    219.78 |
 | chronos-3-synth-small   | none         | 60           |             60    |                3.01 |        2.77 |        3.25 |                     2.31 |  275.46 |   394.73 |        2.99 |                            84.43 |    966.97 |                     110.18 |                 91.23 |    220.36 |
 | timestral-123m          | none         | 90           |             90    |                3.01 |        2.78 |        3.25 |                     2.34 |  275.49 |   394.21 |        3    |                            79.57 |    840.71 |                     109.48 |                 90.53 |    218.96 |
 | timestral-28m           | full         | 60           |             60    |                3.02 |        2.78 |        3.25 |                     2.29 |  276.08 |   393.59 |        3.01 |                            81.02 |    902.76 |                     110.01 |                 91.13 |    220.02 |
@@ -78,6 +88,7 @@ MW for MAE, RMSE, width, pinball, CRPS≈. Point metrics use P50, pooled over al
 | elia_reference          | -            | -            |              0    |                3.04 |        2.85 |        3.23 |                     2.55 |  277.92 |   371.48 |        3.01 |                            75.47 |    831.71 |                      90.27 |                 90.27 |    nan    |
 | timestral-123m          | full         | 30           |             30    |                3.04 |        2.81 |        3.26 |                     2.4  |  278.24 |   390.03 |        3.04 |                            80.99 |    897.67 |                     109.6  |                 90.08 |    219.2  |
 | timestral-209m          | none         | 45           |             45    |                3.05 |        2.82 |        3.3  |                     2.32 |  279.58 |   400.99 |        3.04 |                            79.6  |    861.29 |                     111.36 |                 91.96 |    222.71 |
+| chronos-3-synth-base    | none         | 30           |             30    |                3.05 |        2.82 |        3.29 |                     2.33 |  279.61 |   399.68 |        3.04 |                            85.41 |   1011.81 |                     111.67 |                 92.58 |    223.34 |
 | timestral-28m           | full         | 45           |             45    |                3.05 |        2.83 |        3.29 |                     2.34 |  279.63 |   395.26 |        3.05 |                            81.48 |    919.05 |                     111.11 |                 91.84 |    222.22 |
 | timestral-123m          | none         | 45           |             45    |                3.07 |        2.83 |        3.31 |                     2.41 |  280.6  |   399.11 |        3.06 |                            79.1  |    848.65 |                     111.66 |                 92.32 |    223.32 |
 | ts-icl-v2               | none         | 60           |             60    |                3.08 |        2.84 |        3.31 |                     2.36 |  281.94 |   399.08 |        3.07 |                            77.07 |    817.57 |                     112.37 |                 93.25 |    224.73 |
@@ -96,6 +107,7 @@ MW for MAE, RMSE, width, pinball, CRPS≈. Point metrics use P50, pooled over al
 | timestral-123m          | none         | 30           |             30    |                3.13 |        2.89 |        3.37 |                     2.43 |  286.56 |   404.49 |        3.12 |                            80.62 |    921.89 |                     113.84 |                 93.83 |    227.67 |
 | chronos-2               | none         | 30           |             30    |                3.14 |        2.9  |        3.38 |                     2.44 |  287.48 |   407.71 |        3.13 |                            76.4  |    849.92 |                     114.85 |                 95.03 |    229.69 |
 | chronos-2               | none         | 45           |             45    |                3.14 |        2.9  |        3.39 |                     2.44 |  287.82 |   407.99 |        3.13 |                            78    |    893.62 |                     115.14 |                 95.24 |    230.29 |
+| chronos-3-synth-base    | full         | 15           |             15    |                3.14 |        2.9  |        3.4  |                     2.36 |  287.87 |   410.47 |        3.13 |                            80.62 |    947.2  |                     113.77 |                 93.15 |    227.54 |
 | timestral-28m           | none         | 45           |             45    |                3.15 |        2.92 |        3.38 |                     2.44 |  288.32 |   404.48 |        3.14 |                            79.54 |    898.67 |                     114.33 |                 94.41 |    228.66 |
 | chronos-3-synth-small   | full         | 15           |             15    |                3.16 |        2.92 |        3.4  |                     2.38 |  288.86 |   406.02 |        3.15 |                            80.75 |    947.91 |                     113.78 |                 92.95 |    227.57 |
 | ts-icl-v2               | none         | 30           |             30    |                3.17 |        2.94 |        3.4  |                     2.45 |  290.26 |   407.77 |        3.16 |                            76.57 |    837.35 |                     115.52 |                 95.65 |    231.05 |
@@ -111,6 +123,7 @@ MW for MAE, RMSE, width, pinball, CRPS≈. Point metrics use P50, pooled over al
 | timestral-209m          | full         | 15           |             15    |                3.31 |        3.06 |        3.57 |                     2.54 |  303.2  |   427.31 |        3.32 |                            83.34 |   1059.64 |                     119.48 |                 98.17 |    238.96 |
 | timestral-5m            | none         | 75           |             75    |                3.31 |        3.07 |        3.55 |                     2.65 |  303.46 |   420.15 |        3.3  |                            81    |    959.46 |                     119.58 |                 98.59 |    239.15 |
 | timestral-5m            | none         | 90           |             90    |                3.32 |        3.07 |        3.56 |                     2.69 |  303.56 |   420.16 |        3.3  |                            80.8  |    953.62 |                     119.62 |                 98.6  |    239.24 |
+| chronos-3-synth-base    | none         | 15           |             15    |                3.33 |        3.06 |        3.59 |                     2.52 |  304.57 |   432.95 |        3.31 |                            86.44 |   1171.64 |                     121.69 |                101.01 |    243.39 |
 | timestral-5m            | full         | 45           |             45    |                3.33 |        3.1  |        3.57 |                     2.65 |  304.9  |   421.65 |        3.33 |                            77.73 |    897.52 |                     119.89 |                 98.71 |    239.78 |
 | timestral-5m            | full         | 60           |             60    |                3.34 |        3.1  |        3.57 |                     2.63 |  305.44 |   422.74 |        3.33 |                            78.03 |    907.11 |                     120.17 |                 98.96 |    240.34 |
 | chronos-3-synth-small   | none         | 15           |             15    |                3.35 |        3.1  |        3.61 |                     2.59 |  306.99 |   434.83 |        3.34 |                            86.88 |   1183.62 |                     122.24 |                101.71 |    244.48 |
@@ -145,12 +158,14 @@ CPU latency on this machine (threads in the header). Mistral claims Timestral-28
 | timestral-123m        |       123    | full         |       2.91 | -0.06                      |        210.1 |              6   |                  2029 |
 | chronos-3-synth-small |       156    | full         |       2.7  | -0.26                      |        195.8 |              6   |                  2065 |
 | timestral-209m        |       209    | full         |       2.97 | 0.0                        |        215.8 |              8   |                  2967 |
+| chronos-3-synth-base  |       473    | full         |       2.67 | -0.29                      |        194.1 |             18   |                  6613 |
 | timestral-5m          |         5.21 | none         |       3.37 | 0.2                        |        242.5 |              0   |                    11 |
 | timestral-28m         |        27.8  | none         |       3.12 | -0.05                      |        226.6 |              0.1 |                    45 |
 | chronos-2             |       120    | none         |       3.17 | ref                        |        232.3 |              0.4 |                   160 |
 | timestral-123m        |       123    | none         |       3.03 | -0.14                      |        220.9 |              0.5 |                   171 |
 | chronos-3-synth-small |       156    | none         |       3.01 | -0.16                      |        220.4 |              0.8 |                   297 |
 | timestral-209m        |       209    | none         |       3.03 | -0.14                      |        220.9 |              0.8 |                   287 |
+| chronos-3-synth-base  |       473    | none         |       2.98 | -0.19                      |        217.9 |              3   |                  1060 |
 
 
 ![Accuracy vs latency](figures/accuracy_latency_bubble.png)
@@ -163,6 +178,8 @@ Where effective context differs from configured (e.g. a model maximum), the lead
 |:----------------------|:-------------|-------:|-------:|-------:|------:|-------:|-------:|
 | chronos-2             | full         |   3.31 |   3    |   2.98 |  2.96 |   2.98 |   2.97 |
 | chronos-2             | none         |   3.29 |   3.14 |   3.14 |  3.17 |   3.19 |   3.19 |
+| chronos-3-synth-base  | full         |   3.14 |   2.86 |   2.74 |  2.67 |   2.67 |   2.65 |
+| chronos-3-synth-base  | none         |   3.33 |   3.05 |   3.01 |  2.98 |   2.99 |   2.98 |
 | chronos-3-synth-small | full         |   3.16 |   2.89 |   2.76 |  2.7  |   2.7  |   2.66 |
 | chronos-3-synth-small | none         |   3.35 |   3.08 |   3.03 |  3.01 |   3    |   2.99 |
 | t0-gamma              | full         |   3.42 |   3.08 |   2.93 |  2.89 |   2.88 |   2.89 |
@@ -188,6 +205,12 @@ Where effective context differs from configured (e.g. a model maximum), the lead
 | chronos-2             |           60 |   2.96 |   3.17 |              -0.21 |
 | chronos-2             |           75 |   2.98 |   3.19 |              -0.21 |
 | chronos-2             |           90 |   2.97 |   3.19 |              -0.22 |
+| chronos-3-synth-base  |           15 |   3.14 |   3.33 |              -0.18 |
+| chronos-3-synth-base  |           30 |   2.86 |   3.05 |              -0.19 |
+| chronos-3-synth-base  |           45 |   2.74 |   3.01 |              -0.27 |
+| chronos-3-synth-base  |           60 |   2.67 |   2.98 |              -0.31 |
+| chronos-3-synth-base  |           75 |   2.67 |   2.99 |              -0.31 |
+| chronos-3-synth-base  |           90 |   2.65 |   2.98 |              -0.33 |
 | chronos-3-synth-small |           15 |   3.16 |   3.35 |              -0.2  |
 | chronos-3-synth-small |           30 |   2.89 |   3.08 |              -0.2  |
 | chronos-3-synth-small |           45 |   2.76 |   3.03 |              -0.27 |
@@ -245,6 +268,18 @@ weekday = Mon–Fri non-holiday; weekend = Sat/Sun; holiday_weekday = public hol
 | chronos-2               | none         | 60           |             11.69 |          2.98 |      3.05 |      2.81 |       3.2  |       2.73 |       3.29 |       3.58 |       3.02 |       2.96 |       2.85 |       2.95 |       2.27 |       2.86 |       4.99 |       3.27 |
 | chronos-2               | none         | 75           |             11.68 |          3    |      3.06 |      2.82 |       3.23 |       2.75 |       3.28 |       3.57 |       3.02 |       2.97 |       2.88 |       2.98 |       2.28 |       2.87 |       5.02 |       3.3  |
 | chronos-2               | none         | 90           |             11.67 |          3    |      3.07 |      2.82 |       3.24 |       2.74 |       3.26 |       3.57 |       3.03 |       2.98 |       2.89 |       2.99 |       2.29 |       2.87 |       5.04 |       3.3  |
+| chronos-3-synth-base    | full         | 15           |             11.25 |          2.96 |      2.98 |      2.92 |       3.28 |       2.2  |       3.27 |       3.71 |       3.39 |       2.69 |       2.81 |       2.69 |       2.23 |       2.75 |       5.27 |       3.36 |
+| chronos-3-synth-base    | full         | 30           |              9.15 |          2.72 |      2.76 |      2.62 |       2.81 |       2.09 |       3.26 |       3.12 |       2.8  |       2.57 |       2.57 |       2.32 |       2.22 |       2.7  |       4.74 |       3.07 |
+| chronos-3-synth-base    | full         | 45           |              8.54 |          2.6  |      2.66 |      2.47 |       2.34 |       2.12 |       3.02 |       2.99 |       2.67 |       2.66 |       2.4  |       2.07 |       2.24 |       2.68 |       4.86 |       2.8  |
+| chronos-3-synth-base    | full         | 60           |              6.99 |          2.58 |      2.64 |      2.42 |       2.2  |       2.05 |       2.95 |       2.97 |       2.7  |       2.39 |       2.19 |       2.12 |       2.25 |       2.69 |       4.9  |       2.66 |
+| chronos-3-synth-base    | full         | 75           |              7.19 |          2.57 |      2.63 |      2.4  |       2.2  |       1.96 |       3    |       2.98 |       2.62 |       2.5  |       2.19 |       2.15 |       2.21 |       2.71 |       4.91 |       2.64 |
+| chronos-3-synth-base    | full         | 90           |              6.52 |          2.56 |      2.62 |      2.41 |       2.19 |       1.96 |       3    |       2.99 |       2.62 |       2.49 |       2.19 |       1.98 |       2.21 |       2.71 |       4.85 |       2.63 |
+| chronos-3-synth-base    | none         | 15           |             12.18 |          3.13 |      3.16 |      3.04 |       3.83 |       2.72 |       3.57 |       3.63 |       3.3  |       2.88 |       3.09 |       3.05 |       2.24 |       2.76 |       5.26 |       3.42 |
+| chronos-3-synth-base    | none         | 30           |             12.2  |          2.85 |      2.92 |      2.68 |       3.31 |       2.41 |       3.44 |       3.36 |       2.8  |       2.76 |       2.78 |       2.96 |       2.2  |       2.72 |       4.78 |       3    |
+| chronos-3-synth-base    | none         | 45           |             12.2  |          2.81 |      2.9  |      2.56 |       3.02 |       2.54 |       3.29 |       3.29 |       2.71 |       2.79 |       2.73 |       2.82 |       2.21 |       2.69 |       4.96 |       2.97 |
+| chronos-3-synth-base    | none         | 60           |             12.07 |          2.78 |      2.88 |      2.52 |       2.98 |       2.45 |       3.2  |       3.36 |       2.69 |       2.71 |       2.73 |       2.83 |       2.22 |       2.66 |       5.01 |       2.89 |
+| chronos-3-synth-base    | none         | 75           |             12.01 |          2.79 |      2.89 |      2.5  |       2.96 |       2.41 |       3.22 |       3.38 |       2.66 |       2.84 |       2.69 |       2.85 |       2.18 |       2.71 |       5.01 |       2.85 |
+| chronos-3-synth-base    | none         | 90           |             12.29 |          2.77 |      2.87 |      2.51 |       2.98 |       2.41 |       3.2  |       3.4  |       2.68 |       2.77 |       2.7  |       2.82 |       2.19 |       2.74 |       4.95 |       2.85 |
 | chronos-3-synth-small   | full         | 15           |             10.1  |          2.99 |      3    |      3.01 |       3.18 |       2.47 |       3.31 |       3.73 |       3.26 |       2.64 |       2.86 |       2.81 |       2.26 |       2.77 |       5.23 |       3.27 |
 | chronos-3-synth-small   | full         | 30           |              8.04 |          2.76 |      2.8  |      2.69 |       2.91 |       2.22 |       3.23 |       3.02 |       2.67 |       2.54 |       2.66 |       2.42 |       2.22 |       2.73 |       4.83 |       3.07 |
 | chronos-3-synth-small   | full         | 45           |              6.39 |          2.67 |      2.71 |      2.6  |       2.52 |       2.2  |       2.99 |       3.02 |       2.62 |       2.44 |       2.34 |       2.2  |       2.26 |       2.73 |       4.89 |       2.84 |
@@ -421,6 +456,18 @@ Versus elia_reference for every run; versus chronos-2 at the same covariates/con
 | t0-gamma                | full         | 60           | elia_reference         |          -0.15 | [-0.34, 0.04]  | 226/365       |     6.14e-06  |
 | t0-gamma                | full         | 75           | elia_reference         |          -0.15 | [-0.35, 0.04]  | 224/365       |     1.64e-05  |
 | t0-gamma                | full         | 90           | elia_reference         |          -0.14 | [-0.34, 0.05]  | 217/365       |     0.000359  |
+| chronos-3-synth-base    | none         | 15           | elia_reference         |           0.29 | [0.04, 0.55]   | 191/365       |     0.402     |
+| chronos-3-synth-base    | none         | 30           | elia_reference         |           0.02 | [-0.21, 0.24]  | 214/365       |     0.00114   |
+| chronos-3-synth-base    | none         | 45           | elia_reference         |          -0.03 | [-0.25, 0.20]  | 218/365       |     0.000238  |
+| chronos-3-synth-base    | none         | 60           | elia_reference         |          -0.05 | [-0.27, 0.18]  | 217/365       |     0.000359  |
+| chronos-3-synth-base    | none         | 75           | elia_reference         |          -0.05 | [-0.28, 0.18]  | 220/365       |     0.000102  |
+| chronos-3-synth-base    | none         | 90           | elia_reference         |          -0.06 | [-0.28, 0.17]  | 220/365       |     0.000102  |
+| chronos-3-synth-base    | full         | 15           | elia_reference         |           0.11 | [-0.12, 0.35]  | 206/365       |     0.0159    |
+| chronos-3-synth-base    | full         | 30           | elia_reference         |          -0.17 | [-0.37, 0.03]  | 227/365       |     3.69e-06  |
+| chronos-3-synth-base    | full         | 45           | elia_reference         |          -0.3  | [-0.48, -0.11] | 236/365       |     2.31e-08  |
+| chronos-3-synth-base    | full         | 60           | elia_reference         |          -0.36 | [-0.55, -0.17] | 233/365       |     1.39e-07  |
+| chronos-3-synth-base    | full         | 75           | elia_reference         |          -0.36 | [-0.55, -0.18] | 234/365       |     7.73e-08  |
+| chronos-3-synth-base    | full         | 90           | elia_reference         |          -0.38 | [-0.57, -0.20] | 241/365       |     9.16e-10  |
 | last_value              | -            | -            | elia_reference         |           9.18 | [8.78, 9.58]   | 2/365         |     1.78e-105 |
 | daily_persistence       | -            | -            | elia_reference         |           3.18 | [2.77, 3.61]   | 86/365        |     6.62e-25  |
 | weekly_persistence      | -            | -            | elia_reference         |           1.95 | [1.59, 2.31]   | 92/365        |     6.01e-22  |
@@ -502,6 +549,18 @@ Versus elia_reference for every run; versus chronos-2 at the same covariates/con
 | t0-gamma                | full         | 60           | chronos-2 / full / 60d |          -0.08 | [-0.20, 0.05]  | 194/365       |     0.249     |
 | t0-gamma                | full         | 75           | chronos-2 / full / 75d |          -0.09 | [-0.21, 0.03]  | 206/365       |     0.0159    |
 | t0-gamma                | full         | 90           | chronos-2 / full / 90d |          -0.08 | [-0.20, 0.03]  | 204/365       |     0.0278    |
+| chronos-3-synth-base    | none         | 15           | chronos-2 / none / 15d |           0.04 | [-0.05, 0.12]  | 179/365       |     0.754     |
+| chronos-3-synth-base    | none         | 30           | chronos-2 / none / 30d |          -0.09 | [-0.16, -0.02] | 192/365       |     0.346     |
+| chronos-3-synth-base    | none         | 45           | chronos-2 / none / 45d |          -0.14 | [-0.22, -0.05] | 205/365       |     0.0211    |
+| chronos-3-synth-base    | none         | 60           | chronos-2 / none / 60d |          -0.19 | [-0.30, -0.09] | 203/365       |     0.0361    |
+| chronos-3-synth-base    | none         | 75           | chronos-2 / none / 75d |          -0.2  | [-0.31, -0.09] | 215/365       |     0.000786  |
+| chronos-3-synth-base    | none         | 90           | chronos-2 / none / 90d |          -0.21 | [-0.32, -0.10] | 213/365       |     0.00165   |
+| chronos-3-synth-base    | full         | 15           | chronos-2 / full / 15d |          -0.16 | [-0.29, -0.04] | 206/365       |     0.0159    |
+| chronos-3-synth-base    | full         | 30           | chronos-2 / full / 30d |          -0.13 | [-0.22, -0.04] | 222/365       |     4.18e-05  |
+| chronos-3-synth-base    | full         | 45           | chronos-2 / full / 45d |          -0.24 | [-0.35, -0.13] | 232/365       |     2.47e-07  |
+| chronos-3-synth-base    | full         | 60           | chronos-2 / full / 60d |          -0.29 | [-0.41, -0.17] | 243/365       |     2.32e-10  |
+| chronos-3-synth-base    | full         | 75           | chronos-2 / full / 75d |          -0.31 | [-0.42, -0.19] | 243/365       |     2.32e-10  |
+| chronos-3-synth-base    | full         | 90           | chronos-2 / full / 90d |          -0.32 | [-0.44, -0.20] | 237/365       |     1.24e-08  |
 | elia_reference          | -            | -            | chronos-2 / full / 60d |           0.07 | [-0.12, 0.27]  | 154/365       |     0.00332   |
 | last_value              | -            | -            | chronos-2 / full / 60d |           9.25 | [8.88, 9.62]   | 6/365         |     8.53e-98  |
 | daily_persistence       | -            | -            | chronos-2 / full / 60d |           3.25 | [2.88, 3.63]   | 48/365        |     9.72e-50  |
@@ -601,6 +660,18 @@ Versus elia_reference for every run; versus chronos-2 at the same covariates/con
 | t0-gamma                | full         | 60           | cpu      |         8 |      16 |        2   |                  1903 |              5   |
 | t0-gamma                | full         | 75           | cpu      |         8 |      16 |        2   |                  2344 |              6   |
 | t0-gamma                | full         | 90           | cpu      |         8 |      16 |        2   |                  2561 |              7   |
+| chronos-3-synth-base    | none         | 15           | cpu      |         8 |      64 |        6   |                   477 |              1   |
+| chronos-3-synth-base    | none         | 30           | cpu      |         8 |      64 |        6   |                   870 |              2   |
+| chronos-3-synth-base    | none         | 45           | cpu      |         8 |      64 |        6   |                  1120 |              3   |
+| chronos-3-synth-base    | none         | 60           | cpu      |         8 |      64 |        6   |                  1060 |              3   |
+| chronos-3-synth-base    | none         | 75           | cpu      |         8 |      64 |        6   |                  1390 |              4   |
+| chronos-3-synth-base    | none         | 90           | cpu      |         8 |      64 |        6   |                  1687 |              5   |
+| chronos-3-synth-base    | full         | 15           | cpu      |         8 |      64 |        6   |                  1703 |              5   |
+| chronos-3-synth-base    | full         | 30           | cpu      |         8 |      64 |        6   |                  3365 |              9   |
+| chronos-3-synth-base    | full         | 45           | cpu      |         8 |      64 |        6   |                  4610 |             13   |
+| chronos-3-synth-base    | full         | 60           | cpu      |         8 |      64 |        6   |                  6613 |             18   |
+| chronos-3-synth-base    | full         | 75           | cpu      |         8 |      64 |        6   |                  8192 |             22   |
+| chronos-3-synth-base    | full         | 90           | cpu      |         8 |      64 |        6   |                 10247 |             28   |
 | elia_reference          | -            | -            | cpu      |         8 |      64 |        0   |                     0 |              0   |
 | last_value              | -            | -            | cpu      |         8 |      64 |        0   |                     0 |              0   |
 | daily_persistence       | -            | -            | cpu      |         8 |      64 |        0   |                     2 |              0   |
