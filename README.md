@@ -1,7 +1,7 @@
 # TSFM Belgian Load Benchmark
 
 This benchmark compares zero-shot time series foundation models (Chronos-3-Synth
-Small and Base, Chronos-2, four sizes of Timestral, t0-gamma and TS-ICL v2) with
+Small and Base, Chronos-3 Small, Chronos-2, four sizes of Timestral, t0-gamma and TS-ICL v2) with
 simple baselines and Elia's own day-ahead forecast on Belgian electricity load,
 using Elia's public 15-minute data.
 
@@ -10,7 +10,8 @@ day-ahead forecast. With calendar and temperature covariates and 90 days of
 context, Chronos-3-Synth Base and Small score 2.65% and 2.66% WAPE against
 Elia's 3.04%: 0.38 points lower, with 95% confidence intervals that exclude
 zero. According to Amazon, both were trained on synthetic data only, so they
-cannot have seen the 2025 Elia data. The next scores, about 2.88% from Timestral 123M and t0-gamma,
+cannot have seen the 2025 Elia data. Chronos-3 Small (trained on real data) also scores 2.65%, but
+according to Amazon its training data includes Elia's open data up to 15 January 2025 (marked ‡). The next scores, about 2.88% from Timestral 123M and t0-gamma,
 come with a caveat: their weights were released after the test year and their
 real training data is undisclosed, so contamination is not ruled out. The next
 step is a rerun on Elia data from after 18 December 2026.
@@ -20,7 +21,7 @@ forecast of 2025 against the actual load, daily WAPE through the year, holidays 
 
 ![Pooled WAPE on 2025, best configuration per model, with 95% confidence intervals](docs/img/wape_by_model.png)
 
-Models: Amazon Chronos-3-Synth Small/Base and Chronos-2, Mistral Timestral 5M/28M/123M/209M, t0-gamma and EDF TS-ICL v2,
+Models: Amazon Chronos-3-Synth Small/Base, Chronos-3 Small and Chronos-2, Mistral Timestral 5M/28M/123M/209M, t0-gamma and EDF TS-ICL v2,
 versus baselines and Elia's published day-ahead forecast.
 CPU only, `uv`, Python 3.12. Adding a model = one adapter file + one model card + its id in the `tsfm-all` group.
 Full experiment summaries (context sweeps, slices, paired tests, figures) are tracked in [results/](results/);
@@ -29,10 +30,11 @@ Full experiment summaries (context sweeps, slices, paired tests, figures) are tr
 
 ## Results
 <!-- results:start -->
-_Auto-filled by `bench summarize` (2026-12-22 08:45 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
+_Auto-filled by `bench summarize` (2026-12-22 14:34 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
 
 | model                   | covariates   | ctx (days)   |   WAPE ↓ % | CI95 %         |   median-window WAPE ↓ % | Δ vs Elia (published) (pp) [CI95]   | days better   | CRPS≈ ↓ MW   |   per window ↓ s |
 |:------------------------|:-------------|:-------------|-----------:|:---------------|-------------------------:|:------------------------------------|:--------------|:-------------|-----------------:|
+| Chronos-3 S ‡           | full         | 90           |       2.65 | [2.44, 2.85]   |                     2.15 | -0.39 [-0.57, -0.20]                | 235/365       | 192          |              9   |
 | Chronos-3 Synth B       | full         | 90           |       2.65 | [2.45, 2.86]   |                     2.09 | -0.38 [-0.57, -0.20]                | 241/365       | 192          |             28   |
 | Chronos-3 Synth S       | full         | 90           |       2.66 | [2.47, 2.85]   |                     2.17 | -0.38 [-0.55, -0.20]                | 230/365       | 192          |             11   |
 | timestral-123m †        | full         | 75           |       2.88 | [2.67, 3.09]   |                     2.32 | -0.16 [-0.36, +0.04]                | 215/365       | 208          |              7   |
@@ -49,14 +51,14 @@ _Auto-filled by `bench summarize` (2026-12-22 08:45 UTC). Best configuration per
 | daily_persistence       | -            | -            |       6.21 | [5.81, 6.63]   |                     5.08 | +3.18 [+2.77, +3.61]                | 86/365        | -            |              0   |
 | last_value              | -            | -            |      12.22 | [11.84, 12.59] |                    11.55 | +9.18 [+8.78, +9.58]                | 2/365         | -            |              0   |
 
-† Weights date after the scored period (> 2025-12-31) and real training data not disclosed: the 2025 Elia data may have been seen in training (see each card's "Training data and cutoff"). **Contamination caveat: timestral-123m, t0-gamma score below chronos-2 (within noise with covariates) here. The weights of chronos-2 date from 2025-10-30 and its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.** chronos-3-synth-base, chronos-3-synth-small rank above every † model and are not flagged, so the top of the ranking does not depend on this caveat.
+† Weights date after the scored period (> 2025-12-31) and real training data not disclosed: the 2025 Elia data may have been seen in training (see each card's "Training data and cutoff"). **Contamination caveat: timestral-123m, t0-gamma score below chronos-2 (within noise with covariates) here. The weights of chronos-2 date from 2025-10-30 and its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.** ‡ Trained on Elia's own data into the scored period (chronos-3-small until 2025-01-15, as stated by the publisher): the scored days up to that date were in its training data, and it learned from Belgian load before the test year (see its card's "Training data and cutoff").
 
 Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage and determinism: all recorded gates pass. 8 configured cell(s) not aggregated.
 <!-- results:end -->
 
 ## Findings
-- **Chronos-3-Synth (Small 156M, Base 473M) is the most accurate model, and contamination-free.** Both were trained
-  only on synthetic data. Paired against chronos-2 at the same covariates and context, Small is better in 10 of 12
+- **Chronos-3-Synth (Small 156M, Base 473M) is the most accurate model without a contamination caveat.** According
+  to Amazon, both were trained only on synthetic data. Paired against chronos-2 at the same covariates and context, Small is better in 10 of 12
   cells with the 95% CI excluding 0 (Base: 11 of 12); only the shortest contexts without covariates are within noise.
   The gap grows with context, up to −0.32 pp at `full`/90d (CI [−0.42, −0.21], better on 238/365 days), because
   Chronos-3 keeps improving up to 90 days while chronos-2 levels off at 30-45 days. Against Elia's published forecast
@@ -65,6 +67,15 @@ Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage an
   [−0.06, +0.06]), at about 2.6x the CPU time at full/90d and 3-4x in most other cells. The adapter passes `cross_learning=False`: the
   library default lets the windows of a batch attend to each other, which here would leak other origins' data (see
   [model_cards/chronos-3-synth-small.md](model_cards/chronos-3-synth-small.md)).
+- **Chronos-3 Small (156M, real training data) ties Chronos-3-Synth, with a caveat (‡).** At `full`/90d it scores
+  2.65% WAPE, −0.39 pp vs Elia's published forecast (CI [−0.57, −0.20], better on 235/365 days). Paired against
+  chronos-2 at the same covariates and context it is better in all 12 cells, with the 95% CI excluding 0 (−0.09 to
+  −0.33 pp). Against Elia it is better with `full` covariates from 30 days of context (−0.22 to −0.39 pp, CIs exclude
+  0); without covariates it is on par (−0.07 to +0.16 pp, CIs include 0). Its largest lead over Synth Small is at short
+  context: 2.99% vs 3.16% at `full`/15d and 2.82% vs 2.89% at `full`/30d (context sweep; not a paired test).
+  **⚠ ‡ caveat:** according to Amazon, its training data includes Elia's open data (which Elia datasets is not stated)
+  up to 2025-01-15, so the first 15 scored days may have been in training, and it learned from Belgian data before the
+  test year (see [model_cards/chronos-3-small.md](model_cards/chronos-3-small.md)).
 - **Timestral `symmetric_averaging` (library default: on).** Turning it off roughly halves CPU inference time
   (0.46-0.59x) with no measurable accuracy loss at 60d. 123M: ΔWAPE within ±0.01 pp with and without covariates (CIs
   include 0). 209M: a small gain, −0.035 pp without covariates (CI just excludes 0) and −0.045 pp with `full` (CI
@@ -91,12 +102,14 @@ Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage an
   (−0.12 to −0.21 pp). At 90d the adapter caps the context at 85.3 days (reported `effective_context`).
   **⚠ Same contamination caveat as Timestral:** weights dated 2026-10-15, real training data undisclosed.
 - **Weekday public holidays are the weak spot of every foundation model.** On the 9 Mon-Fri Belgian holidays of 2025,
-  Elia scores 3.42% WAPE. Best configuration per model: Chronos-3-Synth Small 4.33%, Base 6.52%, chronos-2 7.06%,
+  Elia scores 3.42% WAPE. Best configuration per model: Chronos-3-Synth Small 4.33%, Chronos-3 Small 6.35%,
+  Chronos-3-Synth Base 6.52%, chronos-2 7.06%,
   t0-gamma 7.16%, timestral-123m 7.78%,
   timestral-209m 9.24%, timestral-28m 11.77%, timestral-5m 12.19% (the day-type-matched baselines
   `exp_weighted_seasonal` and `seasonal_moving_average` get 4.07% and 4.13%). Without covariates every foundation model is at
-  11.7-12.5% on these days (30-90d contexts); the `full` set (which includes `be_holidays`) brings Chronos-3-Synth Small
-  down to 4.3% (the closest any foundation model gets to Elia), Base, chronos-2, t0-gamma and timestral-123m to 6.5-8%
+  11.7-12.6% on these days (30-90d contexts); the `full` set (which includes `be_holidays`) brings Chronos-3-Synth Small
+  down to 4.3% (the closest any foundation model gets to Elia), Chronos-3 Small, Synth Base, chronos-2, t0-gamma and
+  timestral-123m to 6.3-8%
   and timestral-209m to 9.2%, but barely moves timestral-28m/5m. On non-holiday days all foundation models except
   timestral-5m are below Elia (2.56-2.87% vs 3.02%), so part of the overall comparison with Elia is decided on
   these few days. 9 days is a small sample: no CI is reported for this slice.
@@ -115,10 +128,11 @@ The export (≈3.5 MB, integer MW, scored points only) is committed; raw data is
 
 ## Holidays
 <!-- holidays:start -->
-_Auto-filled by `bench summarize`. Same rows as the results table (best configuration per model), pooled WAPE on the slices of 2025: non-holiday = all days that are not public holidays; weekday holidays = the 9 public holidays on Mon–Fri. † = contamination caveat (see Results)._
+_Auto-filled by `bench summarize`. Same rows as the results table (best configuration per model), pooled WAPE on the slices of 2025: non-holiday = all days that are not public holidays; weekday holidays = the 9 public holidays on Mon–Fri. †/‡ = contamination caveats (see Results)._
 
 | model                   | ctx (days)   |   full year ↓ % |   non-holiday ↓ % |   weekday holidays (9 days) ↓ % |
 |:------------------------|:-------------|----------------:|------------------:|--------------------------------:|
+| Chronos-3 S ‡           | 90           |            2.65 |              2.56 |                            6.35 |
 | Chronos-3 Synth B       | 90           |            2.65 |              2.56 |                            6.52 |
 | Chronos-3 Synth S       | 90           |            2.66 |              2.61 |                            4.33 |
 | timestral-123m †        | 75           |            2.88 |              2.77 |                            7.78 |
@@ -213,8 +227,9 @@ See [docs/adding_a_model.md](docs/adding_a_model.md).
 - CPU-only latency, dependent on thread count (in `run_meta.json`); Timestral with covariates is ~10x slower than
   without (the library's covariate path).
 - **Training-data contamination is not ruled out** for most models. The exception is Chronos-3-Synth (Small and
-  Base), trained only on synthetic data per its model card, so it cannot have seen 2025 Elia data. No other model
-  publishes a training-data cutoff. Timestral (all sizes)
+  Base): according to Amazon it was trained only on synthetic data, so it cannot have seen 2025 Elia data. Chronos-3
+  Small is the only model that states a training-data cutoff (2025-01-15), and its sources include Elia's open data:
+  rows marked ‡. Timestral (all sizes)
   and t0-gamma have weights dated 2026-10-15, after the 2025 test year, and do not name their real training data (nor
   does the Timestral tech report, arXiv:2610.37585). Chronos-2's weights date from 2025-10-30 and its disclosed datasets
   include no Belgian load. Public 2025 Elia data may have been in training, which would favour those models. Rows
