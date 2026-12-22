@@ -9,8 +9,8 @@ Over all 365 days of 2025, the best foundation models beat Elia's published
 day-ahead forecast. With calendar and temperature covariates and 90 days of
 context, Chronos-3-Synth Base and Small score 2.65% and 2.66% WAPE against
 Elia's 3.04%: 0.38 points lower, with 95% confidence intervals that exclude
-zero. Both were trained on synthetic data only, so they cannot have seen the
-2025 Elia data. The next scores, about 2.88% from Timestral 123M and t0-gamma,
+zero. According to Amazon, both were trained on synthetic data only, so they
+cannot have seen the 2025 Elia data. The next scores, about 2.88% from Timestral 123M and t0-gamma,
 come with a caveat: their weights were released after the test year and their
 real training data is undisclosed, so contamination is not ruled out. The next
 step is a rerun on Elia data from after 18 December 2026.
@@ -61,8 +61,8 @@ Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage an
   The gap grows with context, up to −0.32 pp at `full`/90d (CI [−0.42, −0.21], better on 238/365 days), because
   Chronos-3 keeps improving up to 90 days while chronos-2 levels off at 30-45 days. Against Elia's published forecast
   both are better with `full` covariates from 45 days of context (−0.28 to −0.38 pp, CIs exclude 0); without covariates
-  they are on par (−0.06 to +0.05 pp from 30 days). Base vs Small is within noise in all 12 cells (Base 0.005-0.03 pp
-  lower, every CI includes 0) at about 2.5x the CPU time per window. The adapter passes `cross_learning=False`: the
+  they are on par (−0.06 to +0.05 pp from 30 days). At `full`/90d, Base vs Small is within noise (−0.005 pp, CI
+  [−0.06, +0.06]), at about 2.6x the CPU time at full/90d and 3-4x in most other cells. The adapter passes `cross_learning=False`: the
   library default lets the windows of a batch attend to each other, which here would leak other origins' data (see
   [model_cards/chronos-3-synth-small.md](model_cards/chronos-3-synth-small.md)).
 - **Timestral `symmetric_averaging` (library default: on).** Turning it off roughly halves CPU inference time
