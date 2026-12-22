@@ -28,7 +28,7 @@ ID_COLS = ["model", "covariates", "ctx (days)"]
 README_EXPERIMENT = "leaderboard"  # only the main experiment writes the README results block
 README_START, README_END = "<!-- results:start -->", "<!-- results:end -->"
 HOLIDAYS_START, HOLIDAYS_END = "<!-- holidays:start -->", "<!-- holidays:end -->"
-HOLIDAY_DAILY_MODELS = ("chronos-3-synth-base", "chronos-3-synth-small", "timestral-123m", "t0-gamma", "chronos-2")  # + reference
+HOLIDAY_DAILY_MODELS = ("chronos-3-synth-base", "chronos-3-synth-small", "chronos-3-small", "timestral-123m", "t0-gamma", "chronos-2")  # + reference
 # English names from `holidays.Belgium`, with British spellings / the usual Belgian English names.
 HOLIDAY_NAMES = {"Labor Day": "Labour Day", "Pentecost": "Whit Sunday", "Pentecost Monday": "Whit Monday"}
 RESULTS_DIR = ROOT / "results"  # tracked copy of each experiment's aggregates (outputs/ is gitignored)
@@ -302,6 +302,8 @@ def summarize(exp: Experiment, protocol: Protocol, cards: dict[str, ModelCard]) 
                f"days ({nb} resamples, seed {seed}); sign tests count days where the variant's per-window value is lower.\n",
                _md(pd.DataFrame(pairs)), ""]
 
+    md += _cutoff_section(runs, protocol, cards, nb, seed)
+
     # Latency
     lat = W[[*ID_COLS, "device", "num_threads", "batch_size", "load_seconds", "inference_seconds", "per_window_seconds"]].copy()
     for c in ["load_seconds", "inference_seconds", "per_window_seconds"]:
@@ -524,6 +526,43 @@ def _write_readme(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: int
     start, end = text.index(README_START), text.index(README_END) + len(README_END)
     readme.write_text(text[:start] + block + text[end:])
     log.info("updated README results")
+
+
+def _cutoff_section(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: int, seed: int) -> list[str]:
+    """For each ‡ model (training data reaching into the scored period): pooled WAPE before/after its stated cutoff for
+    the best configuration of every model, and the ‡ model paired against each of them on the days after the cutoff."""
+    best = _best_per_model(runs)
+    target = sorted((r for r in best.values() if _mark(r["card"], protocol) == "‡"), key=lambda r: r["cell"].model_id)
+    md: list[str] = []
+    for t in target:
+        until = str(t["card"].target_data_until)
+        def split(w):
+            before = pd.to_datetime(w["scored_date"]) <= pd.Timestamp(until)
+            return w[before], w[~before]
+        tb, ta = split(t["windows"])
+        rows = []
+        for r in sorted(best.values(), key=lambda r: r["metrics"]["wape_pct"]):
+            b, a = split(r["windows"])
+            row = {"model": _label(r) + (f" {_mark(r['card'], protocol)}" if _mark(r["card"], protocol) else ""),
+                   f"full year {ARROW} %": f"{r['metrics']['wape_pct']:.2f}",
+                   f"until {until} ({len(b)} days) {ARROW} %": f"{M.pooled_wape_from_windows(b):.2f}",
+                   f"after ({len(a)} days) {ARROW} %": f"{M.pooled_wape_from_windows(a):.2f}"}
+            if r is t:
+                row[f"{t['cell'].model_id} Δ after (pp) [CI95]"] = "-"
+                row["days better"] = "-"
+            else:
+                d = M.paired_delta(ta, a, nb, seed)
+                row[f"{t['cell'].model_id} Δ after (pp) [CI95]"] = (
+                    f"{d['delta_wape']:+.2f} [{d['delta_ci_lo']:+.2f}, {d['delta_ci_hi']:+.2f}]")
+                row["days better"] = f"{d['days_a_better']}/{d['n_days']}"
+            rows.append(row)
+        md += [f"## Training-data cutoff split: {t['cell'].model_id} ‡ (stated cutoff {until})\n"
+               f"Best configuration per model (same rows as the README results table). Pooled WAPE on the scored days up "
+               f"to and including {until} (possibly in {t['cell'].model_id}'s training data) and on the days after. "
+               f"Δ = {t['cell'].model_id} ({t['cell'].covariate_set}, {t['cell'].context_days}d) minus the row, paired "
+               f"over the days after the cutoff only (negative = {t['cell'].model_id} better; bootstrap over days, "
+               f"{nb} resamples, seed {seed}).\n", _md(pd.DataFrame(rows)), ""]
+    return md
 
 
 def _best_per_model(runs) -> dict[str, dict]:

@@ -23,3 +23,32 @@ def test_daily_wape_uses_local_scored_day_only():
     d = daily_wape(p, "Europe/Brussels")
     assert list(d.index.astype(str)) == ["2025-03-30"]  # 23:00 UTC = 00:00 CET on the 30th, but unscored
     assert abs(d.iloc[0] - (6 * 10 + 100) / 7000 * 100) < 1e-12
+
+
+def test_cutoff_section_splits_at_stated_cutoff():
+    from types import SimpleNamespace as NS
+
+    from tsbench.cards import load_all_cards
+    from tsbench.summarize import _cutoff_section
+
+    cards = load_all_cards()
+    days = pd.date_range("2025-01-01", "2025-12-31").strftime("%Y-%m-%d")
+
+    def run(mid, err):
+        w = pd.DataFrame({"origin_date": days, "scored_date": days, "sum_actual": 100.0,
+                          "sum_abs_error": [err(d) for d in days]})
+        w["window_wape"] = w.sum_abs_error / w.sum_actual * 100
+        cell = NS(model_id=mid, covariate_set="full", context_days=90)
+        return {"cell": cell, "card": cards[mid], "windows": w, "metrics": {"wape_pct": M_pooled(w)}}
+
+    def M_pooled(w):
+        return float(w.sum_abs_error.sum() / w.sum_actual.sum() * 100)
+
+    # chronos-3-small (‡, cutoff 2025-01-15) is better only on the days up to its cutoff.
+    t = run("chronos-3-small", lambda d: 1.0 if d <= "2025-01-15" else 3.0)
+    o = run("chronos-2", lambda d: 3.0)
+    md = "\n".join(_cutoff_section([t, o], load_protocol(), cards, 200, 0))
+    assert "stated cutoff 2025-01-15" in md
+    assert "until 2025-01-15 (15 days)" in md and "after (350 days)" in md
+    row = next(line for line in md.splitlines() if line.startswith("| chronos-2"))
+    assert "+0.00 [+0.00, +0.00]" in row and "0/350" in row  # equal after the cutoff
