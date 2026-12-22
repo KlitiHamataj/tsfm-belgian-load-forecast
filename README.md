@@ -30,7 +30,7 @@ Full experiment summaries (context sweeps, slices, paired tests, figures) are tr
 
 ## Results
 <!-- results:start -->
-_Auto-filled by `bench summarize` (2026-12-22 14:34 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
+_Auto-filled by `bench summarize` (2026-12-22 15:27 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
 
 | model                   | covariates   | ctx (days)   |   WAPE ↓ % | CI95 %         |   median-window WAPE ↓ % | Δ vs Elia (published) (pp) [CI95]   | days better   | CRPS≈ ↓ MW   |   per window ↓ s |
 |:------------------------|:-------------|:-------------|-----------:|:---------------|-------------------------:|:------------------------------------|:--------------|:-------------|-----------------:|
@@ -75,7 +75,12 @@ Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage an
   context: 2.99% vs 3.16% at `full`/15d and 2.82% vs 2.89% at `full`/30d (context sweep; not a paired test).
   **⚠ ‡ caveat:** according to Amazon, its training data includes Elia's open data (which Elia datasets is not stated)
   up to 2025-01-15, so the first 15 scored days may have been in training, and it learned from Belgian data before the
-  test year (see [model_cards/chronos-3-small.md](model_cards/chronos-3-small.md)).
+  test year (see [model_cards/chronos-3-small.md](model_cards/chronos-3-small.md)). Split at that cutoff, its lead
+  over Synth is in the first 15 days: 2.34% vs 2.41% (Base) and 2.59% (Small) on 1-15 January. On the 350 days after
+  the cutoff all three score 2.66%, and paired over those days it is level with both (Base −0.00 pp, CI [−0.05, +0.04];
+  Small +0.00 pp, CI [−0.06, +0.06]). It stays ahead of Elia on those days (−0.40 pp, CI [−0.58, −0.19]). So on this
+  data, real-data training brings no measurable gain over synthetic-only training at `full`/90d. Source: "Training-data
+  cutoff split" in [results/leaderboard/summary.md](results/leaderboard/summary.md).
 - **Timestral `symmetric_averaging` (library default: on).** Turning it off roughly halves CPU inference time
   (0.46-0.59x) with no measurable accuracy loss at 60d. 123M: ΔWAPE within ±0.01 pp with and without covariates (CIs
   include 0). 209M: a small gain, −0.035 pp without covariates (CI just excludes 0) and −0.045 pp with `full` (CI
@@ -151,20 +156,20 @@ _Auto-filled by `bench summarize`. Same rows as the results table (best configur
 
 Daily WAPE on every 2025 Belgian public holiday (scored local day, P50, best configuration per model):
 
-| date       | weekday       | holiday         |   Chronos-3 Synth B ↓ % |   Chronos-3 Synth S ↓ % |   timestral-123m † ↓ % |   t0-gamma † ↓ % |   chronos-2 ↓ % |   Elia (published) ↓ % |
-|:-----------|:--------------|:----------------|------------------------:|------------------------:|-----------------------:|-----------------:|----------------:|-----------------------:|
-| 2025-01-01 | Wed           | New Year's Day  |                    2.84 |                    2.59 |                   4.15 |             3.53 |            4.44 |                   5.24 |
-| 2025-04-20 | Sun (weekend) | Easter Sunday   |                    2.41 |                    3.45 |                   2.50 |            11.64 |            3.30 |                   2.62 |
-| 2025-04-21 | Mon           | Easter Monday   |                   12.29 |                   10.29 |                   6.30 |             6.63 |            6.80 |                   2.29 |
-| 2025-05-01 | Thu           | Labour Day      |                   12.99 |                    9.30 |                  12.04 |            11.34 |           10.89 |                   2.24 |
-| 2025-05-29 | Thu           | Ascension Day   |                    2.54 |                    1.98 |                   3.50 |             3.69 |            4.86 |                   1.99 |
-| 2025-06-08 | Sun (weekend) | Whit Sunday     |                    3.76 |                    3.92 |                   3.34 |             6.87 |            5.48 |                   3.33 |
-| 2025-06-09 | Mon           | Whit Monday     |                    6.52 |                    2.67 |                   8.79 |             4.52 |           10.54 |                   2.59 |
-| 2025-07-21 | Mon           | National Day    |                    3.87 |                    2.45 |                   5.73 |             4.51 |            7.13 |                   3.54 |
-| 2025-08-15 | Fri           | Assumption Day  |                    3.27 |                    3.20 |                  14.77 |            15.32 |            8.38 |                   2.18 |
-| 2025-11-01 | Sat (weekend) | All Saints' Day |                    4.22 |                    3.12 |                   2.71 |             2.53 |            3.28 |                   4.24 |
-| 2025-11-11 | Tue           | Armistice Day   |                    6.77 |                    2.91 |                   6.87 |             9.04 |            7.80 |                   4.97 |
-| 2025-12-25 | Thu           | Christmas Day   |                    7.51 |                    3.77 |                   7.75 |             5.59 |            3.48 |                   5.24 |
+| date       | weekday       | holiday         |   Chronos-3 Synth B ↓ % |   Chronos-3 Synth S ↓ % |   Chronos-3 S ‡ ↓ % |   timestral-123m † ↓ % |   t0-gamma † ↓ % |   chronos-2 ↓ % |   Elia (published) ↓ % |
+|:-----------|:--------------|:----------------|------------------------:|------------------------:|--------------------:|-----------------------:|-----------------:|----------------:|-----------------------:|
+| 2025-01-01 | Wed           | New Year's Day  |                    2.84 |                    2.59 |                3.23 |                   4.15 |             3.53 |            4.44 |                   5.24 |
+| 2025-04-20 | Sun (weekend) | Easter Sunday   |                    2.41 |                    3.45 |                2.21 |                   2.50 |            11.64 |            3.30 |                   2.62 |
+| 2025-04-21 | Mon           | Easter Monday   |                   12.29 |                   10.29 |               11.79 |                   6.30 |             6.63 |            6.80 |                   2.29 |
+| 2025-05-01 | Thu           | Labour Day      |                   12.99 |                    9.30 |               11.99 |                  12.04 |            11.34 |           10.89 |                   2.24 |
+| 2025-05-29 | Thu           | Ascension Day   |                    2.54 |                    1.98 |                2.27 |                   3.50 |             3.69 |            4.86 |                   1.99 |
+| 2025-06-08 | Sun (weekend) | Whit Sunday     |                    3.76 |                    3.92 |                3.55 |                   3.34 |             6.87 |            5.48 |                   3.33 |
+| 2025-06-09 | Mon           | Whit Monday     |                    6.52 |                    2.67 |                3.13 |                   8.79 |             4.52 |           10.54 |                   2.59 |
+| 2025-07-21 | Mon           | National Day    |                    3.87 |                    2.45 |                2.99 |                   5.73 |             4.51 |            7.13 |                   3.54 |
+| 2025-08-15 | Fri           | Assumption Day  |                    3.27 |                    3.20 |                5.58 |                  14.77 |            15.32 |            8.38 |                   2.18 |
+| 2025-11-01 | Sat (weekend) | All Saints' Day |                    4.22 |                    3.12 |                2.30 |                   2.71 |             2.53 |            3.28 |                   4.24 |
+| 2025-11-11 | Tue           | Armistice Day   |                    6.77 |                    2.91 |                7.16 |                   6.87 |             9.04 |            7.80 |                   4.97 |
+| 2025-12-25 | Thu           | Christmas Day   |                    7.51 |                    3.77 |                8.50 |                   7.75 |             5.59 |            3.48 |                   5.24 |
 
 Single days are noisy; this table is descriptive. Holidays come from the `holidays` package (Belgium).
 <!-- holidays:end -->
