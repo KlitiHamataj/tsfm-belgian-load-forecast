@@ -1,24 +1,27 @@
 # TSFM Belgian Load Benchmark
 
-This benchmark compares zero-shot time series foundation models (Chronos-2,
-four sizes of Timestral, and t0-gamma) with simple baselines and Elia's own
-day-ahead forecast on Belgian electricity load, using Elia's public
-15-minute data.
+This benchmark compares zero-shot time series foundation models (Chronos-3-Synth
+Small and Base, Chronos-2, four sizes of Timestral, t0-gamma and TS-ICL v2) with
+simple baselines and Elia's own day-ahead forecast on Belgian electricity load,
+using Elia's public 15-minute data.
 
-Over all 365 days of 2025, the best foundation models with calendar and
-temperature covariates land on par with Elia's published day-ahead forecast: Chronos-2 scores
-2.96% WAPE against Elia's 3.04%, a gap that sits inside the confidence
-intervals. The lowest scores, about 2.88% from Timestral 123M and t0-gamma,
-come with a caveat: both models' weights were released after the test year,
-so training-data contamination is not ruled out. The next step is a rerun
-on Elia data from after 15 October 2026.
+Over all 365 days of 2025, the best foundation models beat Elia's published
+day-ahead forecast. With calendar and temperature covariates and 90 days of
+context, Chronos-3-Synth Base and Small score 2.65% and 2.66% WAPE against
+Elia's 3.04%: 0.38 points lower, with 95% confidence intervals that exclude
+zero. Both were trained on synthetic data only, so they cannot have seen the
+2025 Elia data. The next scores, about 2.88% from Timestral 123M and t0-gamma,
+come with a caveat: their weights were released after the test year and their
+real training data is undisclosed, so contamination is not ruled out. The next
+step is a rerun on Elia data from after 18 December 2026.
 
 **[Interactive dashboard](https://klitihamataj.github.io/tsfm-belgian-load-forecast/dashboard/)**: every 15-minute
 forecast of 2025 against the actual load, daily WAPE through the year, holidays marked.
 
 ![Pooled WAPE on 2025, best configuration per model, with 95% confidence intervals](docs/img/wape_by_model.png)
 
-Models: Chronos-2, Mistral Timestral 5M/28M/123M/209M and t0-gamma, versus baselines and Elia's published day-ahead forecast.
+Models: Amazon Chronos-3-Synth Small/Base and Chronos-2, Mistral Timestral 5M/28M/123M/209M, t0-gamma and EDF TS-ICL v2,
+versus baselines and Elia's published day-ahead forecast.
 CPU only, `uv`, Python 3.12. Adding a model = one adapter file + one model card + its id in the `tsfm-all` group.
 Full experiment summaries (context sweeps, slices, paired tests, figures) are tracked in [results/](results/);
 `bench summarize` writes them there. Regenerate the chart with `uv run python scripts/plot_leaderboard.py` after
@@ -26,7 +29,7 @@ Full experiment summaries (context sweeps, slices, paired tests, figures) are tr
 
 ## Results
 <!-- results:start -->
-_Auto-filled by `bench summarize` (2026-12-22 08:08 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
+_Auto-filled by `bench summarize` (2026-12-22 08:45 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
 
 | model                   | covariates   | ctx (days)   |   WAPE ↓ % | CI95 %         |   median-window WAPE ↓ % | Δ vs Elia (published) (pp) [CI95]   | days better   | CRPS≈ ↓ MW   |   per window ↓ s |
 |:------------------------|:-------------|:-------------|-----------:|:---------------|-------------------------:|:------------------------------------|:--------------|:-------------|-----------------:|
@@ -46,12 +49,22 @@ _Auto-filled by `bench summarize` (2026-12-22 08:08 UTC). Best configuration per
 | daily_persistence       | -            | -            |       6.21 | [5.81, 6.63]   |                     5.08 | +3.18 [+2.77, +3.61]                | 86/365        | -            |              0   |
 | last_value              | -            | -            |      12.22 | [11.84, 12.59] |                    11.55 | +9.18 [+8.78, +9.58]                | 2/365         | -            |              0   |
 
-† Weights date after the scored period (> 2025-12-31) and real training data not disclosed: the 2025 Elia data may have been seen in training (see each card's "Training data and cutoff"). **Contamination caveat: timestral-123m, t0-gamma score below chronos-2 (within noise with covariates) here. The weights of chronos-2 date from 2025-10-30 and its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.**
+† Weights date after the scored period (> 2025-12-31) and real training data not disclosed: the 2025 Elia data may have been seen in training (see each card's "Training data and cutoff"). **Contamination caveat: timestral-123m, t0-gamma score below chronos-2 (within noise with covariates) here. The weights of chronos-2 date from 2025-10-30 and its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.** chronos-3-synth-base, chronos-3-synth-small rank above every † model and are not flagged, so the top of the ranking does not depend on this caveat.
 
 Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage and determinism: all recorded gates pass. 8 configured cell(s) not aggregated.
 <!-- results:end -->
 
 ## Findings
+- **Chronos-3-Synth (Small 156M, Base 473M) is the most accurate model, and contamination-free.** Both were trained
+  only on synthetic data. Paired against chronos-2 at the same covariates and context, Small is better in 10 of 12
+  cells with the 95% CI excluding 0 (Base: 11 of 12); only the shortest contexts without covariates are within noise.
+  The gap grows with context, up to −0.32 pp at `full`/90d (CI [−0.42, −0.21], better on 238/365 days), because
+  Chronos-3 keeps improving up to 90 days while chronos-2 levels off at 30-45 days. Against Elia's published forecast
+  both are better with `full` covariates from 45 days of context (−0.28 to −0.38 pp, CIs exclude 0); without covariates
+  they are on par (−0.06 to +0.05 pp from 30 days). Base vs Small is within noise in all 12 cells (Base 0.005-0.03 pp
+  lower, every CI includes 0) at about 2.5x the CPU time per window. The adapter passes `cross_learning=False`: the
+  library default lets the windows of a batch attend to each other, which here would leak other origins' data (see
+  [model_cards/chronos-3-synth-small.md](model_cards/chronos-3-synth-small.md)).
 - **Timestral `symmetric_averaging` (library default: on).** Turning it off roughly halves CPU inference time
   (0.46-0.59x) with no measurable accuracy loss at 60d. 123M: ΔWAPE within ±0.01 pp with and without covariates (CIs
   include 0). 209M: a small gain, −0.035 pp without covariates (CI just excludes 0) and −0.045 pp with `full` (CI
@@ -78,12 +91,14 @@ Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage an
   (−0.12 to −0.21 pp). At 90d the adapter caps the context at 85.3 days (reported `effective_context`).
   **⚠ Same contamination caveat as Timestral:** weights dated 2026-10-15, real training data undisclosed.
 - **Weekday public holidays are the weak spot of every foundation model.** On the 9 Mon-Fri Belgian holidays of 2025,
-  Elia scores 3.42% WAPE. Best configuration per model: chronos-2 7.06%, t0-gamma 7.16%, timestral-123m 7.78%,
+  Elia scores 3.42% WAPE. Best configuration per model: Chronos-3-Synth Small 4.33%, Base 6.52%, chronos-2 7.06%,
+  t0-gamma 7.16%, timestral-123m 7.78%,
   timestral-209m 9.24%, timestral-28m 11.77%, timestral-5m 12.19% (the day-type-matched baselines
   `exp_weighted_seasonal` and `seasonal_moving_average` get 4.07% and 4.13%). Without covariates every foundation model is at
-  11.7-12.5% on these days (30-90d contexts); the `full` set (which includes `be_holidays`) brings chronos-2, t0-gamma and timestral-123m
-  down to 7-8% and timestral-209m to 9.2%, but barely moves timestral-28m/5m. On non-holiday days all foundation models
-  except timestral-5m are below Elia (2.76-2.87% vs 3.02%), so part of the overall comparison with Elia is decided on
+  11.7-12.5% on these days (30-90d contexts); the `full` set (which includes `be_holidays`) brings Chronos-3-Synth Small
+  down to 4.3% (the closest any foundation model gets to Elia), Base, chronos-2, t0-gamma and timestral-123m to 6.5-8%
+  and timestral-209m to 9.2%, but barely moves timestral-28m/5m. On non-holiday days all foundation models except
+  timestral-5m are below Elia (2.56-2.87% vs 3.02%), so part of the overall comparison with Elia is decided on
   these few days. 9 days is a small sample: no CI is reported for this slice.
   Source: "Slices" in [results/leaderboard/summary.md](results/leaderboard/summary.md).
 
@@ -96,7 +111,7 @@ uv run python scripts/plot_linkedin.py    # docs/img/linkedin_week.png, linkedin
 uv run python -m http.server -d docs      # then open http://localhost:8000/dashboard/
 ```
 The page loads its JSON with `fetch`, which browsers block for files opened from disk, hence the local server.
-The export (≈2.4 MB, integer MW, scored points only) is committed; raw data is not.
+The export (≈3.5 MB, integer MW, scored points only) is committed; raw data is not.
 
 ## Holidays
 <!-- holidays:start -->
@@ -122,20 +137,20 @@ _Auto-filled by `bench summarize`. Same rows as the results table (best configur
 
 Daily WAPE on every 2025 Belgian public holiday (scored local day, P50, best configuration per model):
 
-| date       | weekday       | holiday         |   timestral-123m † ↓ % |   t0-gamma † ↓ % |   chronos-2 ↓ % |   Elia (published) ↓ % |
-|:-----------|:--------------|:----------------|-----------------------:|-----------------:|----------------:|-----------------------:|
-| 2025-01-01 | Wed           | New Year's Day  |                   4.15 |             3.53 |            4.44 |                   5.24 |
-| 2025-04-20 | Sun (weekend) | Easter Sunday   |                   2.50 |            11.64 |            3.30 |                   2.62 |
-| 2025-04-21 | Mon           | Easter Monday   |                   6.30 |             6.63 |            6.80 |                   2.29 |
-| 2025-05-01 | Thu           | Labour Day      |                  12.04 |            11.34 |           10.89 |                   2.24 |
-| 2025-05-29 | Thu           | Ascension Day   |                   3.50 |             3.69 |            4.86 |                   1.99 |
-| 2025-06-08 | Sun (weekend) | Whit Sunday     |                   3.34 |             6.87 |            5.48 |                   3.33 |
-| 2025-06-09 | Mon           | Whit Monday     |                   8.79 |             4.52 |           10.54 |                   2.59 |
-| 2025-07-21 | Mon           | National Day    |                   5.73 |             4.51 |            7.13 |                   3.54 |
-| 2025-08-15 | Fri           | Assumption Day  |                  14.77 |            15.32 |            8.38 |                   2.18 |
-| 2025-11-01 | Sat (weekend) | All Saints' Day |                   2.71 |             2.53 |            3.28 |                   4.24 |
-| 2025-11-11 | Tue           | Armistice Day   |                   6.87 |             9.04 |            7.80 |                   4.97 |
-| 2025-12-25 | Thu           | Christmas Day   |                   7.75 |             5.59 |            3.48 |                   5.24 |
+| date       | weekday       | holiday         |   Chronos-3 Synth B ↓ % |   Chronos-3 Synth S ↓ % |   timestral-123m † ↓ % |   t0-gamma † ↓ % |   chronos-2 ↓ % |   Elia (published) ↓ % |
+|:-----------|:--------------|:----------------|------------------------:|------------------------:|-----------------------:|-----------------:|----------------:|-----------------------:|
+| 2025-01-01 | Wed           | New Year's Day  |                    2.84 |                    2.59 |                   4.15 |             3.53 |            4.44 |                   5.24 |
+| 2025-04-20 | Sun (weekend) | Easter Sunday   |                    2.41 |                    3.45 |                   2.50 |            11.64 |            3.30 |                   2.62 |
+| 2025-04-21 | Mon           | Easter Monday   |                   12.29 |                   10.29 |                   6.30 |             6.63 |            6.80 |                   2.29 |
+| 2025-05-01 | Thu           | Labour Day      |                   12.99 |                    9.30 |                  12.04 |            11.34 |           10.89 |                   2.24 |
+| 2025-05-29 | Thu           | Ascension Day   |                    2.54 |                    1.98 |                   3.50 |             3.69 |            4.86 |                   1.99 |
+| 2025-06-08 | Sun (weekend) | Whit Sunday     |                    3.76 |                    3.92 |                   3.34 |             6.87 |            5.48 |                   3.33 |
+| 2025-06-09 | Mon           | Whit Monday     |                    6.52 |                    2.67 |                   8.79 |             4.52 |           10.54 |                   2.59 |
+| 2025-07-21 | Mon           | National Day    |                    3.87 |                    2.45 |                   5.73 |             4.51 |            7.13 |                   3.54 |
+| 2025-08-15 | Fri           | Assumption Day  |                    3.27 |                    3.20 |                  14.77 |            15.32 |            8.38 |                   2.18 |
+| 2025-11-01 | Sat (weekend) | All Saints' Day |                    4.22 |                    3.12 |                   2.71 |             2.53 |            3.28 |                   4.24 |
+| 2025-11-11 | Tue           | Armistice Day   |                    6.77 |                    2.91 |                   6.87 |             9.04 |            7.80 |                   4.97 |
+| 2025-12-25 | Thu           | Christmas Day   |                    7.51 |                    3.77 |                   7.75 |             5.59 |            3.48 |                   5.24 |
 
 Single days are noisy; this table is descriptive. Holidays come from the `holidays` package (Belgium).
 <!-- holidays:end -->
@@ -197,14 +212,16 @@ See [docs/adding_a_model.md](docs/adding_a_model.md).
 - Only zero-shot models and naive baselines; no trained ML baseline. Baseline definitions are in their cards.
 - CPU-only latency, dependent on thread count (in `run_meta.json`); Timestral with covariates is ~10x slower than
   without (the library's covariate path).
-- **Training-data contamination is not ruled out.** No model publishes a training-data cutoff. Timestral (all sizes)
+- **Training-data contamination is not ruled out** for most models. The exception is Chronos-3-Synth (Small and
+  Base), trained only on synthetic data per its model card, so it cannot have seen 2025 Elia data. No other model
+  publishes a training-data cutoff. Timestral (all sizes)
   and t0-gamma have weights dated 2026-10-15, after the 2025 test year, and do not name their real training data (nor
   does the Timestral tech report, arXiv:2610.37585). Chronos-2's weights date from 2025-10-30 and its disclosed datasets
   include no Belgian load. Public 2025 Elia data may have been in training, which would favour those models. Rows
   marked † carry this caveat; sources in each card's "Training data and cutoff".
 
 ## Future work
-- Contamination-safe evaluation on Elia data after 2026-12-08 (after all weight dates), same frozen settings.
+- Contamination-safe evaluation on Elia data after 2026-12-18 (after all weight dates), same frozen settings.
 
 ## Licence and data
 Code is released under the [MIT License](LICENSE). Load data is reused from Elia Open Data (ods001) with

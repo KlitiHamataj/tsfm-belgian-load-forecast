@@ -28,7 +28,7 @@ ID_COLS = ["model", "covariates", "ctx (days)"]
 README_EXPERIMENT = "leaderboard"  # only the main experiment writes the README results block
 README_START, README_END = "<!-- results:start -->", "<!-- results:end -->"
 HOLIDAYS_START, HOLIDAYS_END = "<!-- holidays:start -->", "<!-- holidays:end -->"
-HOLIDAY_DAILY_MODELS = ("timestral-123m", "t0-gamma", "chronos-2")  # + protocol.reference_model
+HOLIDAY_DAILY_MODELS = ("chronos-3-synth-base", "chronos-3-synth-small", "timestral-123m", "t0-gamma", "chronos-2")  # + reference
 # English names from `holidays.Belgium`, with British spellings / the usual Belgian English names.
 HOLIDAY_NAMES = {"Labor Day": "Labour Day", "Pentecost": "Whit Sunday", "Pentecost Monday": "Whit Monday"}
 RESULTS_DIR = ROOT / "results"  # tracked copy of each experiment's aggregates (outputs/ is gitignored)
@@ -485,6 +485,14 @@ def _write_readme(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: int
                            f"score{'s' if len(below) == 1 else ''} below {protocol.primary_comparison_model}{qual} here. "
                            f"The weights of {protocol.primary_comparison_model} date from {prim['card'].weights_date} and "
                            "its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.**")
+        # Unflagged models ranked above every flagged one: the top of the ranking does not rest on the caveat.
+        best_flagged = min(r["metrics"]["wape_pct"] for r in ranked if _flag(r))
+        lead = [r for r in ranked if r["card"].kind == "model" and not _flag(r)
+                and r["metrics"]["wape_pct"] < best_flagged]
+        if lead:
+            caveat += (f" {', '.join(r['cell'].model_id for r in lead)} rank{'s' if len(lead) == 1 else ''} above "
+                       f"every † model and {'is' if len(lead) == 1 else 'are'} not flagged, so the top of the ranking "
+                       "does not depend on this caveat.")
     gate = ""
     if ref is not None:
         w, tgt, tol = ref["metrics"]["wape_pct"], protocol.metrics.elia_reference_wape_pct, protocol.metrics.elia_reference_tolerance

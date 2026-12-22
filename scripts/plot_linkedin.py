@@ -4,8 +4,8 @@
     uv run python scripts/plot_linkedin.py
 
 docs/img/linkedin_week.png : the dashboard's default week (rule-based "typical week": holiday-free Monday-Sunday whose
-                             WAPE is closest to the full-year WAPE), actual vs timestral-123m (with its P10-P90 band)
-                             vs Elia's published day-ahead forecast, week WAPE per series in the legend.
+                             WAPE is closest to the full-year WAPE), actual vs the dashboard's default model (with its
+                             P10-P90 band) vs Elia's published day-ahead forecast, week WAPE per series in the legend.
 docs/img/linkedin_year.png : daily WAPE through 2025 for the same two forecasts, weekday holidays labelled.
 """
 
@@ -25,15 +25,19 @@ from tsbench.config import ROOT
 
 DASH = ROOT / "docs" / "dashboard"
 OUT = ROOT / "docs" / "img"
-MODEL, REF = "timestral-123m", "elia_reference"
+REF = "elia_reference"  # the model is the dashboard's default (non-reference) series
 ACTUAL_COLOR, MUTED, HOLIDAY = "#000000", "#555b66", "#b0485a"
 SHORT = {"New Year's Day": "New Year", "Easter Monday": "Easter Mon", "Labor Day": "Labour Day",
          "Ascension Day": "Ascension", "Pentecost Monday": "Whit Monday", "National Day": "National Day",
          "Assumption Day": "Assumption", "Armistice Day": "Armistice", "Christmas Day": "Christmas"}
 FOOTNOTE = ("Zero-shot (no fine-tuning), CPU. One forecast per day at 18:00 Brussels for the next day, 15-min,\n"
             "every day of 2025. Calendar + temperature covariates; best context length on 2025 (slightly optimistic).\n"
-            "† Weights released after 2025 and training data undisclosed: contamination is not ruled out.\n"
+            "{caveat}\n"
             "Data: Elia Open Data (ods001). Weather data by Open-Meteo.com (CC BY 4.0).")
+CAVEAT_FLAGGED = "† Weights released after 2025 and training data undisclosed: contamination is not ruled out."
+CAVEAT_CLEAN = "{short}: no contamination flag (training data and weights date: see its model card)."
+MODEL = ""  # set in main() from the dashboard's default view
+DATA: dict = {}
 
 plt.rcParams.update({"font.size": 20, "axes.titlesize": 26, "axes.labelsize": 20, "xtick.labelsize": 18,
                      "ytick.labelsize": 18, "legend.fontsize": 18, "axes.spines.top": False,
@@ -65,7 +69,9 @@ def load():
 def frame(fig, title: str, subtitle: str) -> None:
     fig.text(0.05, 0.965, title, fontsize=30, fontweight="bold", va="top", linespacing=1.15)
     fig.text(0.05, 0.858, subtitle, fontsize=19, color=MUTED, va="top", linespacing=1.3)
-    fig.text(0.05, 0.022, FOOTNOTE, fontsize=12.5, color=MUTED, va="bottom", linespacing=1.45)
+    s = DATA["series"][MODEL]
+    caveat = CAVEAT_FLAGGED if s.get("contamination_caveat") else CAVEAT_CLEAN.format(short=s.get("short") or s["label"])
+    fig.text(0.05, 0.022, FOOTNOTE.format(caveat=caveat), fontsize=12.5, color=MUTED, va="bottom", linespacing=1.45)
 
 
 def week_png(data, daily, local) -> None:
@@ -143,7 +149,10 @@ def year_png(data, daily) -> None:
 
 
 def main() -> None:
+    global MODEL, DATA
     data, daily, local = load()
+    DATA = data
+    MODEL = next(k for k in data["default_view"]["series"] if k != REF)
     week_png(data, daily, local)
     year_png(data, daily)
     print(f"wrote {OUT.relative_to(ROOT)}/linkedin_week.png and linkedin_year.png")
