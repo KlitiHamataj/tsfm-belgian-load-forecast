@@ -627,6 +627,28 @@ Versus elia_reference for every run; versus chronos-2 at the same covariates/con
 | seasonal_moving_average | -            | -            | chronos-2 / full / 60d |           1.28 | [0.98, 1.59]   | 113/365       |     2.63e-13  |
 | exp_weighted_seasonal   | -            | -            | chronos-2 / full / 60d |           0.87 | [0.62, 1.14]   | 124/365       |     9.16e-10  |
 
+## Training-data cutoff split: chronos-3-small ‡ (stated cutoff 2025-01-15)
+Best configuration per model (same rows as the README results table). Pooled WAPE on the scored days up to and including 2025-01-15 (possibly in chronos-3-small's training data) and on the days after. Δ = chronos-3-small (full, 90d) minus the row, paired over the days after the cutoff only (negative = chronos-3-small better; bootstrap over days, 2000 resamples, seed 42).
+
+| model                              |   full year ↓ % |   until 2025-01-15 (15 days) ↓ % |   after (350 days) ↓ % | chronos-3-small Δ after (pp) [CI95]   | days better   |
+|:-----------------------------------|----------------:|---------------------------------:|-----------------------:|:--------------------------------------|:--------------|
+| chronos-3-small / full / 90d ‡     |            2.65 |                             2.34 |                   2.66 | -                                     | -             |
+| chronos-3-synth-base / full / 90d  |            2.65 |                             2.41 |                   2.66 | -0.00 [-0.05, +0.04]                  | 172/350       |
+| chronos-3-synth-small / full / 90d |            2.66 |                             2.59 |                   2.66 | +0.00 [-0.06, +0.06]                  | 195/350       |
+| timestral-123m / full / 75d †      |            2.88 |                             2.57 |                   2.89 | -0.23 [-0.35, -0.12]                  | 212/350       |
+| t0-gamma / full / 75d †            |            2.88 |                             3.04 |                   2.88 | -0.22 [-0.34, -0.10]                  | 206/350       |
+| chronos-2 / full / 60d             |            2.96 |                             3.09 |                   2.96 | -0.30 [-0.42, -0.18]                  | 220/350       |
+| timestral-209m / full / 60d †      |            2.97 |                             2.88 |                   2.97 | -0.31 [-0.42, -0.20]                  | 218/350       |
+| timestral-28m / full / 60d †       |            3.02 |                             3.12 |                   3.01 | -0.35 [-0.48, -0.22]                  | 216/350       |
+| elia_reference                     |            3.04 |                             2.63 |                   3.06 | -0.40 [-0.58, -0.19]                  | 226/350       |
+| ts-icl-v2 / none / 60d †           |            3.08 |                             3.84 |                   3.04 | -0.38 [-0.53, -0.24]                  | 227/350       |
+| timestral-5m / full / 90d †        |            3.29 |                             3.84 |                   3.26 | -0.60 [-0.76, -0.45]                  | 264/350       |
+| exp_weighted_seasonal              |            3.84 |                             6.14 |                   3.73 | -1.07 [-1.31, -0.83]                  | 262/350       |
+| seasonal_moving_average            |            4.24 |                             6.99 |                   4.11 | -1.45 [-1.74, -1.15]                  | 263/350       |
+| weekly_persistence                 |            4.99 |                             8.16 |                   4.83 | -2.17 [-2.53, -1.80]                  | 295/350       |
+| daily_persistence                  |            6.21 |                             6.7  |                   6.19 | -3.53 [-3.93, -3.13]                  | 317/350       |
+| last_value                         |           12.22 |                            14.06 |                  12.13 | -9.47 [-9.85, -9.09]                  | 346/350       |
+
 ## Latency
 
 | model                   | covariates   | ctx (days)   | device   |   threads |   batch |   load ↓ s |   total inference ↓ s |   per window ↓ s |
