@@ -52,3 +52,30 @@ def test_cutoff_section_splits_at_stated_cutoff():
     assert "until 2025-01-15 (15 days)" in md and "after (350 days)" in md
     row = next(line for line in md.splitlines() if line.startswith("| chronos-2"))
     assert "+0.00 [+0.00, +0.00]" in row and "0/350" in row  # equal after the cutoff
+
+
+def test_cutoff_section_pairs_with_counterpart_per_cell():
+    from types import SimpleNamespace as NS
+
+    from tsbench.cards import load_all_cards
+    from tsbench.summarize import _cutoff_section
+
+    cards = load_all_cards()
+    days = pd.date_range("2025-01-01", "2025-12-31").strftime("%Y-%m-%d")
+
+    def run(mid, ctx, err):
+        w = pd.DataFrame({"origin_date": days, "scored_date": days, "sum_actual": 100.0,
+                          "sum_abs_error": [err(d) for d in days]})
+        w["window_wape"] = w.sum_abs_error / w.sum_actual * 100
+        cell = NS(model_id=mid, covariate_set="full", context_days=ctx)
+        return {"cell": cell, "card": cards[mid], "windows": w,
+                "metrics": {"wape_pct": float(w.sum_abs_error.sum() / w.sum_actual.sum() * 100)}}
+
+    runs = [run("chronos-3-small", c, lambda d: 1.0 if d <= "2025-01-15" else 3.0) for c in (15, 90)]
+    runs += [run("chronos-3-synth-small", c, lambda d: 3.0) for c in (15, 90)]
+    md = "\n".join(_cutoff_section(runs, load_protocol(), cards, 200, 0))
+    assert "### chronos-3-small vs chronos-3-synth-small, every context" in md
+    rows = [line for line in md.splitlines() if line.startswith("| full ")]
+    assert len(rows) == 2
+    for row in rows:  # better on the 15 days up to the cutoff only; equal after it
+        assert "15/365" in row and "+0.00 [+0.00, +0.00]" in row and "0/350" in row

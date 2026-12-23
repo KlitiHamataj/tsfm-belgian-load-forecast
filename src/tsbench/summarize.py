@@ -28,6 +28,8 @@ ID_COLS = ["model", "covariates", "ctx (days)"]
 README_EXPERIMENT = "leaderboard"  # only the main experiment writes the README results block
 README_START, README_END = "<!-- results:start -->", "<!-- results:end -->"
 HOLIDAYS_START, HOLIDAYS_END = "<!-- holidays:start -->", "<!-- holidays:end -->"
+# ‡ model -> its counterpart for a per-cell paired comparison in the cutoff-split section (same architecture and size).
+CUTOFF_PAIRS = {"chronos-3-small": "chronos-3-synth-small"}
 HOLIDAY_DAILY_MODELS = ("chronos-3-synth-base", "chronos-3-synth-small", "chronos-3-small", "timestral-123m", "t0-gamma", "chronos-2")  # + reference
 # English names from `holidays.Belgium`, with British spellings / the usual Belgian English names.
 HOLIDAY_NAMES = {"Labor Day": "Labour Day", "Pentecost": "Whit Sunday", "Pentecost Monday": "Whit Monday"}
@@ -490,9 +492,10 @@ def _write_readme(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: int
     target = [r for r in ranked if _mark(r["card"], protocol) == "‡"]
     if target:
         until = ", ".join(f"{r['cell'].model_id} until {r['card'].target_data_until}" for r in target)
-        caveat += (f"{' ' if caveat else ''}‡ Trained on Elia's own data into the scored period ({until}, as stated by the "
-                   "publisher): the scored days up to that date were in its training data, and it learned from Belgian "
-                   "load before the test year (see its card's \"Training data and cutoff\").")
+        caveat += (f"{' ' if caveat else ''}‡ Elia Open Data is among its listed training sources, and its stated "
+                   f"training cutoff falls inside the scored period ({until}, as stated by the publisher): the scored "
+                   "days up to that date may have been in its training data, and it may have learned from Belgian load "
+                   "before the test year (see its card's \"Training data and cutoff\").")
     marked = [r for r in ranked if _mark(r["card"], protocol)]
     if marked:
         # Unflagged models ranked above every flagged one: the top of the ranking does not rest on the caveats.
@@ -562,6 +565,27 @@ def _cutoff_section(runs, protocol: Protocol, cards: dict[str, ModelCard], nb: i
                f"Δ = {t['cell'].model_id} ({t['cell'].covariate_set}, {t['cell'].context_days}d) minus the row, paired "
                f"over the days after the cutoff only (negative = {t['cell'].model_id} better; bootstrap over days, "
                f"{nb} resamples, seed {seed}).\n", _md(pd.DataFrame(rows)), ""]
+        other = CUTOFF_PAIRS.get(t["cell"].model_id)
+        cells = {(r["cell"].model_id, r["cell"].covariate_set, r["cell"].context_days): r for r in runs}
+        prs = []
+        for r in sorted((r for r in runs if r["cell"].model_id == t["cell"].model_id),
+                        key=lambda r: (r["cell"].covariate_set != "full", r["cell"].context_days)):
+            o = cells.get((other, r["cell"].covariate_set, r["cell"].context_days))
+            if o is None:
+                continue
+            row = {"covariates": r["cell"].covariate_set, "ctx (days)": r["cell"].context_days,
+                   f"WAPE {t['cell'].model_id} / {other} %": f"{r['metrics']['wape_pct']:.2f} / {o['metrics']['wape_pct']:.2f}"}
+            for name, (wa, wb) in {"full year": (r["windows"], o["windows"]),
+                                   f"after {until}": (split(r["windows"])[1], split(o["windows"])[1])}.items():
+                d = M.paired_delta(wa, wb, nb, seed)
+                row[f"Δ {name} (pp) [CI95]"] = f"{d['delta_wape']:+.2f} [{d['delta_ci_lo']:+.2f}, {d['delta_ci_hi']:+.2f}]"
+                row[f"days better {name}"] = f"{d['days_a_better']}/{d['n_days']}"
+            prs.append(row)
+        if prs:
+            md += [f"### {t['cell'].model_id} vs {other}, every context (paired, same covariates and context)\n"
+                   f"Δ = {t['cell'].model_id} minus {other} (negative = {t['cell'].model_id} better), on all scored days "
+                   f"and on the days after {until} only; bootstrap over days ({nb} resamples, seed {seed}).\n",
+                   _md(pd.DataFrame(prs)), ""]
     return md
 
 
