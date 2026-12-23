@@ -35,7 +35,7 @@ FOOTNOTE = ("Zero-shot (no fine-tuning), CPU. One forecast per day at 18:00 Brus
             "{caveat}\n"
             "Data: Elia Open Data (ods001). Weather data by Open-Meteo.com (CC BY 4.0).")
 CAVEAT_FLAGGED = "† Weights released after 2025 and training data undisclosed: contamination is not ruled out."
-CAVEAT_TARGET = "‡ Trained on Elia data into 2025: the first scored days were in its training data (see its card)."
+CAVEAT_TARGET = "‡ Trained on Elia data into 2025: the first scored days may have been in its training data (see its card)."
 CAVEAT_CLEAN = "{short}: no contamination flag (training data and weights date: see its model card)."
 MODEL = ""  # set in main() from the dashboard's default view
 DATA: dict = {}

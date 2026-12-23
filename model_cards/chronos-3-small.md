@@ -27,8 +27,8 @@ default_params: {batch_size: 64}
 ---
 
 ## What it is
-Amazon's Chronos-3 (Small), trained on **real-world and synthetic data**, including **Elia Open Data** (see "Training
-data and cutoff"). Same architecture and size as [chronos-3-synth-small](chronos-3-synth-small.md), which was trained on
+Amazon's Chronos-3 (Small), trained on **real-world and synthetic data**; **Elia Open Data is among its listed training
+sources** (see "Training data and cutoff"). Same architecture and size as [chronos-3-synth-small](chronos-3-synth-small.md), which was trained on
 synthetic data only. Encoder-only transformer: patches of 16 steps, self-attention along time plus
 group attention across a series' covariates, quantile head (non-crossing by construction) and an aggregation head
 (unused here). Checkpoint `amazon/chronos-3-small` (155.6M parameters per the HF API), `chronos-forecasting`
@@ -74,8 +74,8 @@ i.e. treated as known-future. Same as Chronos-2.
   - The scored days 2025-01-01 to 2025-01-15 are on or before the cutoff, so their actual load may have been in the
     training data (the first ~15 of 365 windows).
   - The rest of 2025 is after the cutoff, so it was not seen, as far as the publisher's statement goes.
-  - The model has been trained on Belgian load history itself, so on this dataset it is pretrained in-domain rather
-    than purely zero-shot. Compare with chronos-3-synth-small (same architecture, synthetic data only) to see what the
+  - The model may have been trained on Belgian load history itself (if the Elia datasets used include ods001), so on
+    this dataset it may be pretrained in-domain rather than purely zero-shot. Compare with chronos-3-synth-small (same architecture, synthetic data only) to see what the
     real data adds.
 - **Publisher benchmarks (HF card):** skill over Seasonal Naive 52.6 (fev-bench SQL), 55.9 (GIFT-Eval WQL), 47.8 (TIME).
   fev-bench and TIME series were removed from the training data; GIFT-Eval train portions were included.

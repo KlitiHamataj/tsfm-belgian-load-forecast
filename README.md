@@ -30,7 +30,7 @@ Full experiment summaries (context sweeps, slices, paired tests, figures) are tr
 
 ## Results
 <!-- results:start -->
-_Auto-filled by `bench summarize` (2026-12-22 15:27 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
+_Auto-filled by `bench summarize` (2026-12-23 10:45 UTC). Best configuration per model on 2025 (365 daily windows), pooled over all scored points; Δ is paired over the same days (negative = better than Elia (published)). Context and covariates were selected on 2025 itself, so the best-per-model WAPE is optimistic; see the full context sweep in [the experiment summary](results/leaderboard/summary.md)._
 
 | model                   | covariates   | ctx (days)   |   WAPE ↓ % | CI95 %         |   median-window WAPE ↓ % | Δ vs Elia (published) (pp) [CI95]   | days better   | CRPS≈ ↓ MW   |   per window ↓ s |
 |:------------------------|:-------------|:-------------|-----------:|:---------------|-------------------------:|:------------------------------------|:--------------|:-------------|-----------------:|
@@ -51,7 +51,7 @@ _Auto-filled by `bench summarize` (2026-12-22 15:27 UTC). Best configuration per
 | daily_persistence       | -            | -            |       6.21 | [5.81, 6.63]   |                     5.08 | +3.18 [+2.77, +3.61]                | 86/365        | -            |              0   |
 | last_value              | -            | -            |      12.22 | [11.84, 12.59] |                    11.55 | +9.18 [+8.78, +9.58]                | 2/365         | -            |              0   |
 
-† Weights date after the scored period (> 2025-12-31) and real training data not disclosed: the 2025 Elia data may have been seen in training (see each card's "Training data and cutoff"). **Contamination caveat: timestral-123m, t0-gamma score below chronos-2 (within noise with covariates) here. The weights of chronos-2 date from 2025-10-30 and its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.** ‡ Trained on Elia's own data into the scored period (chronos-3-small until 2025-01-15, as stated by the publisher): the scored days up to that date were in its training data, and it learned from Belgian load before the test year (see its card's "Training data and cutoff").
+† Weights date after the scored period (> 2025-12-31) and real training data not disclosed: the 2025 Elia data may have been seen in training (see each card's "Training data and cutoff"). **Contamination caveat: timestral-123m, t0-gamma score below chronos-2 (within noise with covariates) here. The weights of chronos-2 date from 2025-10-30 and its disclosed training data lists no Belgian load, so this ranking is not contamination-safe.** ‡ Elia Open Data is among its listed training sources, and its stated training cutoff falls inside the scored period (chronos-3-small until 2025-01-15, as stated by the publisher): the scored days up to that date may have been in its training data, and it may have learned from Belgian load before the test year (see its card's "Training data and cutoff").
 
 Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage and determinism: all recorded gates pass. 8 configured cell(s) not aggregated.
 <!-- results:end -->
@@ -71,11 +71,15 @@ Gate: Elia (published) WAPE 3.036% (target 3.036% ± 0.001) → PASS. Leakage an
   2.65% WAPE, −0.39 pp vs Elia's published forecast (CI [−0.57, −0.20], better on 235/365 days). Paired against
   chronos-2 at the same covariates and context it is better in all 12 cells, with the 95% CI excluding 0 (−0.09 to
   −0.33 pp). Against Elia it is better with `full` covariates from 30 days of context (−0.22 to −0.39 pp, CIs exclude
-  0); without covariates it is on par (−0.07 to +0.16 pp, CIs include 0). Its largest lead over Synth Small is at short
-  context: 2.99% vs 3.16% at `full`/15d and 2.82% vs 2.89% at `full`/30d (context sweep; not a paired test).
+  0); without covariates it is on par (−0.07 to +0.16 pp, CIs include 0). Paired against Synth Small at the same
+  covariates and context, it is better at 15 days (`full` −0.17 pp, CI [−0.25, −0.08]; `none` −0.15 pp, CI [−0.23,
+  −0.08]) and at `none`/30d (−0.05 pp, CI just excludes 0). In the other 8 cells the difference is within noise (−0.07
+  to −0.01 pp, CIs include 0). The same holds on the days after 2025-01-15 only (15 days: −0.17 and −0.15 pp;
+  `none`/30d −0.05 pp, CI just excludes 0; the other 8 cells −0.05 to +0.00 pp, CIs include 0). Source: "chronos-3-small
+  vs chronos-3-synth-small, every context" in [results/leaderboard/summary.md](results/leaderboard/summary.md).
   **⚠ ‡ caveat:** according to Amazon, its training data includes Elia's open data (which Elia datasets is not stated)
-  up to 2025-01-15, so the first 15 scored days may have been in training, and it learned from Belgian data before the
-  test year (see [model_cards/chronos-3-small.md](model_cards/chronos-3-small.md)). Split at that cutoff, its lead
+  up to 2025-01-15, so the first 15 scored days may have been in training, and it may have learned from Belgian load before
+  the test year (see [model_cards/chronos-3-small.md](model_cards/chronos-3-small.md)). Split at that cutoff, its lead
   over Synth is in the first 15 days: 2.34% vs 2.41% (Base) and 2.59% (Small) on 1-15 January. On the 350 days after
   the cutoff all three score 2.66%, and paired over those days it is level with both (Base −0.00 pp, CI [−0.05, +0.04];
   Small +0.00 pp, CI [−0.06, +0.06]). It stays ahead of Elia on those days (−0.40 pp, CI [−0.58, −0.19]). So on this
